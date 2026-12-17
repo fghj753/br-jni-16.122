@@ -30,4 +30,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_id }}" libs/arm64-v8a/libplugin.so libs/armeabi-v7a/libplugin.so -R "${{ github.repository }}" -t "build-${{ github.run_id }}" --notes "NDK r25c build"
+          cp libs/arm64-v8a/libplugin.so /tmp/libplugin-arm64.so
+          cp libs/armeabi-v7a/libplugin.so /tmp/libplugin-arm32.so
+          gh release create "build-${{ github.run_id }}" /tmp/libplugin-arm64.so /tmp/libplugin-arm32.so -R "${{ github.repository }}" -t "build-${{ github.run_id }}" --notes "NDK r25c build"

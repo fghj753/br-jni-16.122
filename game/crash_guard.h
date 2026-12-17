@@ -24,6 +24,7 @@ namespace CrashGuard
 
     // Лог плагина: logcat + файл в кеше игры (cache/br_plugin.log; краши - cache/br_crash.log)
     void BRLog(int prio, const char* tag, const char* fmt, ...) __attribute__((format(printf, 3, 4)));
+    void FullLog(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
     // Пишет сырой текст в файл в кеше игры (оба пути: /data/data/.../cache и Android/data/.../cache).
     // truncOver > 0 — если файл больше, обрезает с начала.
