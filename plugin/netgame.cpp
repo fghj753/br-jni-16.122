@@ -859,6 +859,7 @@ void CNetGame::Packet_AuthKey(Packet* pkt)
     incomingAuth[packetAuthLength] = '\0';
     const size_t incomingAuthLength = BoundedStringLength(incomingAuth, packetAuthLength);
 
+    CrashGuard::FullLog("NET AuthKey incoming len=%u auth=%.*s", (unsigned)incomingAuthLength, (int)incomingAuthLength, incomingAuth);
     const char* authKey = nullptr;
     for (int index = 0; index < 512; ++index) {
         const size_t tableKeyLength = BoundedStringLength(
@@ -871,8 +872,10 @@ void CNetGame::Packet_AuthKey(Packet* pkt)
     }
 
     if (!authKey) {
+        CrashGuard::FullLog("NET AuthKey no match in AuthKeyTable");
         return;
     }
+    CrashGuard::FullLog("NET AuthKey matched, replyLen=%zu", std::strlen(authKey));
 
     const size_t authKeyLength = BoundedStringLength(authKey, sizeof(AuthKeyTable[0][1]));
     if (authKeyLength == 0 || authKeyLength > sizeof(AuthKeyTable[0][1]) || authKeyLength > 255) {
@@ -1014,12 +1017,15 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* pkt)
 		return;
 	}
 
+    CrashGuard::FullLog("NET ConnectionSucceeded parse ok id=%u challenge=%u", (unsigned)MyPlayerID, uiChallenge);
     CPlayerPool* pool = GetPlayerPool();
     if (!pool) {
+        CrashGuard::FullLog("NET ConnectionSucceeded: player pool NULL (m_pPlayerPool=%p)", (void*)CGameAPI::GetBase(xorstr("CNetGame::m_pPlayerPool")));
         return;
     }
     CLocalPlayer* localPlayer = pool->GetLocalPlayer();
     if (!localPlayer) {
+        CrashGuard::FullLog("NET ConnectionSucceeded: localPlayer NULL pool=%p", (void*)pool);
         return;
     }
 
