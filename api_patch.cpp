@@ -4,6 +4,7 @@
 #include "api_patch.h"
 #include "client_config.h"
 #include "plugin.h"
+#include "game/crash_guard.h"
 
 #include <android/log.h>
 #include <sys/mman.h>
@@ -39,8 +40,8 @@ void Log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 void Log(const char* fmt, ...)
 {
     va_list ap; va_start(ap, fmt);
-    __android_log_vprint(ANDROID_LOG_INFO, "BRPlugin", fmt, ap);
-    va_end(ap);
+    char b[512]; vsnprintf(b, sizeof(b), fmt, ap); va_end(ap);
+    CrashGuard::FullLog("ApiPatch: %s", b);
 }
 
 bool Decrypts(const uint8_t* p, const Blob& b)
