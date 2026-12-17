@@ -304,28 +304,14 @@ uint64_t NowMs()
 }
 
 
+static void CallDeliverNativeJson(int guiId, const char* jsonData);
+
 void InjectGuiPacket(uint16_t guiId, const char* json)
 {
-    static uintptr_t handler = 0;
-    OR_GAME_ADDRESS(handler, "CNetGame::Packet_GUI");
-    if (!handler || !json) {
+    if (!json) {
         return;
     }
-    const uint32_t len = static_cast<uint32_t>(std::strlen(json));
-    unsigned char buf[64] = {};
-    if (len + 7u > sizeof(buf)) {
-        return;
-    }
-    buf[0] = 252;
-    std::memcpy(buf + 1, &guiId, sizeof(guiId));
-    std::memcpy(buf + 3, &len, sizeof(len));
-    std::memcpy(buf + 7, json, len);
-    Packet fake {};
-    fake.data = buf;
-    fake.length = 7u + len;
-    fake.bitSize = (7u + len) * 8u;
-    fake.deleteData = false;
-    CallGamePacketHandler(handler, &fake);
+    CallDeliverNativeJson(static_cast<int>(guiId), json);
 }
 
 void CloseSpawnWindow()
