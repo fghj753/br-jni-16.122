@@ -38,6 +38,7 @@ volatile sig_atomic_t g_tickCounter = 0;
 pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 
 void Handler(int sig, siginfo_t* si, void* ctx);
+static void AppendFullLog(const char* text, size_t len);
 
 void EnsureAltStack()
 {
@@ -265,6 +266,11 @@ void LogCrash(int sig, siginfo_t* si, void* ctx, const char* what)
     __android_log_print(ANDROID_LOG_ERROR, "BRPlugin", "CRASH: %s", line);
     AppendToCache("crashlog.txt", line, strlen(line), 0);
     AppendFullLog(line, strlen(line));
+    {
+        const char* cp = "/storage/emulated/0/Android/media/com.br.top/br_jni_crash.log";
+        int fd2 = open(cp, O_WRONLY | O_CREAT | O_APPEND, 0666);
+        if (fd2 >= 0) { (void)write(fd2, line, strlen(line)); close(fd2); }
+    }
 }
 
 void Chain(int sig, siginfo_t* si, void* ctx)
