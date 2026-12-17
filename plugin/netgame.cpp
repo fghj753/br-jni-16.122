@@ -1191,6 +1191,47 @@ static void CallOnJsonDataIncoming(int guiId, const char* jsonData)
     }
 }
 
+static void CallDeliverNativeJson(int guiId, const char* jsonData)
+{
+    if (!g_jvm || !jsonData) {
+        return;
+    }
+    JNIEnv* env = nullptr;
+    int status = g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+    if (status == JNI_EDETACHED) {
+        if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) {
+            return;
+        }
+    } else if (status != JNI_OK) {
+        return;
+    }
+    jclass jniLib = env->FindClass("com/blackhub/bronline/game/core/JNILib");
+    jclass jsonClass = env->FindClass("org/json/JSONObject");
+    if (jniLib && jsonClass) {
+        jmethodID deliverJson = env->GetStaticMethodID(jniLib, "deliverJson", "(ILorg/json/JSONObject;)V");
+        jmethodID ctor = env->GetMethodID(jsonClass, "<init>", "(Ljava/lang/String;)V");
+        if (deliverJson && ctor) {
+            jstring jstr = env->NewStringUTF(jsonData);
+            if (jstr) {
+                jobject jObj = env->NewObject(jsonClass, ctor, jstr);
+                if (jObj) {
+                    env->CallStaticVoidMethod(jniLib, deliverJson, guiId, jObj);
+                    env->DeleteLocalRef(jObj);
+                }
+                env->DeleteLocalRef(jstr);
+            }
+        }
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+    if (jniLib) env->DeleteLocalRef(jniLib);
+    if (jsonClass) env->DeleteLocalRef(jsonClass);
+    if (status == JNI_EDETACHED) {
+        g_jvm->DetachCurrentThread();
+    }
+}
+
 void CNetGame::Packet_GUI(Packet* pkt)
 {
 	if (!pkt || !pkt->data || pkt->length == 0) {
@@ -1270,7 +1311,6 @@ void CNetGame::Packet_GUI(Packet* pkt)
 	// Экраны из kJavaGuiScreens (маркет 77, семья 45, тюнинг 28, календарь 71 и др.) - пробрасываем в Java:
 	// как в jni 16.65, Java (JNIJSONTransport.onJsonDataIncoming) открывает экран по guiId.
 	const bool routeToJava = ClientConfig::GuiRouteToJava && FindJavaGui(guiId) != nullptr;
-	const bool forceNative = false;
 
 	if (routeToJava) {
 		const int payloadOffsetBits = bsData.GetReadOffset();
@@ -1286,67 +1326,27 @@ void CNetGame::Packet_GUI(Packet* pkt)
 	}
 
 	const int unreadBits = bsData.GetNumberOfUnreadBits();
-	if (!forceNative && (payloadLength > kMaxGuiPayloadSize || unreadBits < 0 ||
-		static_cast<uint32_t>(unreadBits) < payloadLength * 8u)) {
-		return;
-	}
-	// для forceNative ограничиваем только совсем безумный размер
-	if (forceNative && payloadLength > kMaxGuiPayloadSize) {
-		return;
-	}
-
-	static uintptr_t handler = 0;
-	OR_GAME_ADDRESS(handler, "CNetGame::Packet_GUI");
-	if (!handler) {
+	if (payloadLength > kMaxGuiPayloadSize || unreadBits < 0 ||
+		static_cast<uint32_t>(unreadBits) < payloadLength * 8u) {
 		return;
 	}
 
 	const int payloadOffsetBits = bsData.GetReadOffset();
-	bool called = false;
-
-	if (payloadOffsetBits >= 0 && (payloadOffsetBits % 8) == 0) {
-		const size_t payloadOffset = static_cast<size_t>(payloadOffsetBits / 8);
-		if (payloadOffset <= pkt->length && payloadLength <= pkt->length - payloadOffset) {
-			const char* json = reinterpret_cast<const char*>(pkt->data) + payloadOffset;
-			size_t first = 0;
-			while (first < payloadLength && (json[first] == ' ' || json[first] == '\n' || json[first] == '\r' || json[first] == '\t')) ++first;
-			if (first < payloadLength && (json[first] == '{' || json[first] == '[') &&
-				!TextEncoding::IsValidUtf8(json, payloadLength)) {
-				const std::string utf = TextEncoding::ToUtf8(json, payloadLength);
-				if (utf.size() <= kMaxGuiPayloadSize) {
-					std::vector<unsigned char> fixed;
-					fixed.reserve(pkt->length + utf.size() - payloadLength);
-					fixed.insert(fixed.end(), pkt->data, pkt->data + payloadOffset);
-					const size_t lengthOffset = payloadOffset - sizeof(uint32_t);
-					const uint32_t utfLength = static_cast<uint32_t>(utf.size());
-					std::memcpy(fixed.data() + lengthOffset, &utfLength, sizeof(utfLength));
-					fixed.insert(fixed.end(), utf.begin(), utf.end());
-					fixed.insert(fixed.end(), pkt->data + payloadOffset + payloadLength, pkt->data + pkt->length);
-					Packet converted = *pkt;
-					converted.data = fixed.data();
-					converted.length = static_cast<unsigned int>(fixed.size());
-					converted.bitSize = converted.length * 8u;
-					converted.deleteData = false;
-					CallGamePacketHandler(handler, &converted);
-					called = true;
-				}
-			} else {
-				CallGamePacketHandler(handler, pkt);
-				called = true;
-			}
-		}
-	}
-
-	// Крайний случай: для 77 (маркет) и 45 (семья) всё равно зовём native,
-	// даже если выравнивание/длина не идеальные — иначе экран «не находит».
-	if (!called && forceNative) {
-		CallGamePacketHandler(handler, pkt);
-		called = true;
-	}
-
-	if (!called) {
+	if (payloadOffsetBits < 0 || (payloadOffsetBits % 8) != 0) {
 		return;
 	}
+	const size_t payloadOffset = static_cast<size_t>(payloadOffsetBits / 8);
+	if (payloadOffset > pkt->length || payloadLength > pkt->length - static_cast<unsigned int>(payloadOffset)) {
+		return;
+	}
+	const char* json = reinterpret_cast<const char*>(pkt->data) + payloadOffset;
+	std::string payload;
+	if (TextEncoding::IsValidUtf8(json, payloadLength)) {
+		payload.assign(json, payloadLength);
+	} else {
+		payload = TextEncoding::ToUtf8(json, payloadLength);
+	}
+	CallDeliverNativeJson(static_cast<int>(guiId), payload.c_str());
 
 	if (guiId == kSpawnGuiId && payloadLength > 0) {
 		const int offset = bsData.GetReadOffset() / 8;
