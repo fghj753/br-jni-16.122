@@ -1130,6 +1130,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_blackhub_bronline_game_core_JNIJSONTr
 extern JavaVM* g_jvm;
 extern jclass g_jsonTransportClass;
 extern jmethodID g_onJsonDataMethod;
+extern jclass g_jniLibClass;
+extern jmethodID g_deliverJsonMethod;
+extern jclass g_jsonObjectClass;
+extern jmethodID g_jsonObjectCtor;
 
 // ---- GUI-номера мода -> экраны Java-лаунчера ----
 // Лаунчер (GUIManager.s / m) открывает экран по guiId; сюда внесены все номера, которые мод шлёт клиенту и для которых в classes.dex
@@ -1193,7 +1197,10 @@ static void CallOnJsonDataIncoming(int guiId, const char* jsonData)
 
 static void CallDeliverNativeJson(int guiId, const char* jsonData)
 {
-    if (!g_jvm || !jsonData) {
+    if (!g_jvm || !jsonData || !g_jniLibClass || !g_deliverJsonMethod || !g_jsonObjectClass || !g_jsonObjectCtor) {
+        CrashGuard::FullLog("GUI deliver skip id=%d jvm=%p lib=%p method=%p json=%p ctor=%p",
+            guiId, (void*)g_jvm, (void*)g_jniLibClass, (void*)g_deliverJsonMethod,
+            (void*)g_jsonObjectClass, (void*)g_jsonObjectCtor);
         return;
     }
     JNIEnv* env = nullptr;
@@ -1205,28 +1212,22 @@ static void CallDeliverNativeJson(int guiId, const char* jsonData)
     } else if (status != JNI_OK) {
         return;
     }
-    jclass jniLib = env->FindClass("com/blackhub/bronline/game/core/JNILib");
-    jclass jsonClass = env->FindClass("org/json/JSONObject");
-    if (jniLib && jsonClass) {
-        jmethodID deliverJson = env->GetStaticMethodID(jniLib, "deliverJson", "(ILorg/json/JSONObject;)V");
-        jmethodID ctor = env->GetMethodID(jsonClass, "<init>", "(Ljava/lang/String;)V");
-        if (deliverJson && ctor) {
-            jstring jstr = env->NewStringUTF(jsonData);
-            if (jstr) {
-                jobject jObj = env->NewObject(jsonClass, ctor, jstr);
-                if (jObj) {
-                    env->CallStaticVoidMethod(jniLib, deliverJson, guiId, jObj);
-                    env->DeleteLocalRef(jObj);
-                }
-                env->DeleteLocalRef(jstr);
-            }
+    jstring jstr = env->NewStringUTF(jsonData);
+    if (jstr) {
+        jobject jObj = env->NewObject(g_jsonObjectClass, g_jsonObjectCtor, jstr);
+        if (jObj) {
+            env->CallStaticVoidMethod(g_jniLibClass, g_deliverJsonMethod, guiId, jObj);
+            env->DeleteLocalRef(jObj);
         }
+        env->DeleteLocalRef(jstr);
     }
     if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
         env->ExceptionClear();
+        CrashGuard::FullLog("GUI deliver JNI exception id=%d", guiId);
+    } else {
+        CrashGuard::FullLog("GUI deliver ok id=%d len=%u", guiId, (unsigned)std::strlen(jsonData));
     }
-    if (jniLib) env->DeleteLocalRef(jniLib);
-    if (jsonClass) env->DeleteLocalRef(jsonClass);
     if (status == JNI_EDETACHED) {
         g_jvm->DetachCurrentThread();
     }

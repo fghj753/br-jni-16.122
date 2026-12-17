@@ -17,6 +17,10 @@ JavaVM* g_jvm = nullptr;
 jclass g_jsonTransportClass = nullptr;
 jmethodID g_errorDialogMethod = nullptr;
 jmethodID g_onJsonDataMethod = nullptr; // onJsonDataIncoming(I[B)V — регистрация гуи-пакетов в Java, как в jni 16.65
+jclass g_jniLibClass = nullptr;
+jmethodID g_deliverJsonMethod = nullptr;
+jclass g_jsonObjectClass = nullptr;
+jmethodID g_jsonObjectCtor = nullptr;
 
 namespace
 {
@@ -62,7 +66,23 @@ jint JNI_OnLoad(JavaVM* vm, void* reserved)
         env->DeleteLocalRef(transport);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
-    
+
+    jclass jniLib = env->FindClass("com/blackhub/bronline/game/core/JNILib");
+    if (jniLib) {
+        g_deliverJsonMethod = env->GetStaticMethodID(jniLib, "deliverJson", "(ILorg/json/JSONObject;)V");
+        if (g_deliverJsonMethod) g_jniLibClass = static_cast<jclass>(env->NewGlobalRef(jniLib));
+        env->DeleteLocalRef(jniLib);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    jclass jsonObj = env->FindClass("org/json/JSONObject");
+    if (jsonObj) {
+        g_jsonObjectCtor = env->GetMethodID(jsonObj, "<init>", "(Ljava/lang/String;)V");
+        if (g_jsonObjectCtor) g_jsonObjectClass = static_cast<jclass>(env->NewGlobalRef(jsonObj));
+        env->DeleteLocalRef(jsonObj);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    CrashGuard::FullLog("JNILib bridge init deliver=%p jsonCtor=%p", reinterpret_cast<void*>(g_deliverJsonMethod), reinterpret_cast<void*>(g_jsonObjectCtor));
+
     CrashGuard::FullLog("=== JNI_OnLoad start: initializing offsets ===");
     CApp::Initialise(eAppInit::APP_INIT_OFFSETS);
     CrashGuard::FullLog("=== JNI_OnLoad offsets initialized ===");
