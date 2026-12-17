@@ -429,7 +429,7 @@ static void FixBrokenRPCImpl(int rpcId, RPCParameters* rpcParams, void (*staticF
         if (base && vehPoolAddr) {
             uintptr_t vehPool = *(uintptr_t *)(vehPoolAddr);
             if (vehPool) {
-                reinterpret_cast<void(*)(uintptr_t, NewVehicleFix *, int)>(base)(vehPool, &newVehBuff, 0);
+                reinterpret_cast<void(*)(uintptr_t, NewVehicleFix *, int)>(base)(vehPool, &newVehBuff, 1);
 
                 uint8_t interior = 0, lights = 0, tires = 0, siren = 0;
                 uint32_t doors = 0, panels = 0;

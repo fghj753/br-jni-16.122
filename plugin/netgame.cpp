@@ -1257,7 +1257,10 @@ static const JavaGuiEntry* FindJavaGui(uint32_t id)
 // Именно так это сделано в jni 16.65 — Java-сторона (декс) знает, какой экран открыть по guiId (77 = Marketplace).
 static void CallOnJsonDataIncoming(int guiId, const char* jsonData)
 {
-    if (!g_jvm || !g_onJsonDataMethod || !jsonData) {
+    if (!g_jvm || !g_onJsonDataMethod || !g_jsonTransportClass || !jsonData) {
+        CrashGuard::FullLog("GUI java skip id=%d jvm=%p cls=%p method=%p json=%p",
+            guiId, (void*)g_jvm, (void*)g_jsonTransportClass,
+            (void*)g_onJsonDataMethod, (const void*)jsonData);
         return;
     }
 
@@ -1265,21 +1268,27 @@ static void CallOnJsonDataIncoming(int guiId, const char* jsonData)
     int status = g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
     if (status == JNI_EDETACHED) {
         if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) {
+            CrashGuard::FullLog("GUI java attach failed id=%d", guiId);
             return;
         }
     } else if (status != JNI_OK) {
+        CrashGuard::FullLog("GUI java getenv failed id=%d status=%d", guiId, status);
         return;
     }
 
-    jsize dataLength = static_cast<jsize>(strlen(jsonData));
+    const jsize dataLength = static_cast<jsize>(std::strlen(jsonData));
     jbyteArray jData = env->NewByteArray(dataLength);
     if (jData) {
         env->SetByteArrayRegion(jData, 0, dataLength, reinterpret_cast<const jbyte*>(jsonData));
         env->CallStaticVoidMethod(g_jsonTransportClass, g_onJsonDataMethod, guiId, jData);
-        if (env->ExceptionCheck()) {
-            env->ExceptionClear();
-        }
         env->DeleteLocalRef(jData);
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        CrashGuard::FullLog("GUI java exception id=%d len=%d", guiId, (int)dataLength);
+    } else {
+        CrashGuard::FullLog("GUI java ok id=%d len=%d", guiId, (int)dataLength);
     }
 
     if (status == JNI_EDETACHED) {

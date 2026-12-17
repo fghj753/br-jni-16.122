@@ -28,7 +28,7 @@ void COffset::Initialise()
 	Add(xorstr("Native::StoreUnoccupied"), 0x17C3AC8, eArchType::ARM64);
 	Add(xorstr("CNetGame::m_pVehiclePool"), 0x3719250, eArchType::ARM64);
 	Add(xorstr("CNetGame::m_pTextDrawPool"), 0x0, eArchType::ARM64);
-	Add(xorstr("CNetVehiclePool::New"), 0x1771AE4, eArchType::ARM64);
+	Add(xorstr("CNetVehiclePool::New"), 0x17C99B8, eArchType::ARM64);
 	Add(xorstr("CChat::AddDebugMessage"), 0xC87E90, eArchType::ARM64);
 	Add(xorstr("Native::ApplyPlayerAnimation"), 0x17A68F8, eArchType::ARM64);
 	Add(xorstr("Native::ClearPlayerAnimations"), 0x17A6F1C, eArchType::ARM64);
