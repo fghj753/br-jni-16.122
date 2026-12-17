@@ -124,7 +124,7 @@ void* hack_thread(void* args)
         reinterpret_cast<void**>(&orig_RakClient__Connect),
         reinterpret_cast<void**>(&orig_RakClient__Send),
         reinterpret_cast<void**>(&orig_RakClient__RPC),
-        reinterpret_cast<void**>(&orig_CGame_Process),
+        reinterpret_cast<void**>(&orig_CGame__Process),
         &thunkOriginals[0],
         &thunkOriginals[1],
         &thunkOriginals[2],
