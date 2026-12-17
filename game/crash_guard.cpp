@@ -19,6 +19,8 @@
 #include <stdarg.h>
 #include <sys/stat.h>
 
+static void WriteFullLogFile(const char* text, size_t len);
+
 namespace
 {
 constexpr int kMaxFaults = 3;
@@ -38,8 +40,6 @@ volatile sig_atomic_t g_tickCounter = 0;
 pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 
 void Handler(int sig, siginfo_t* si, void* ctx);
-static void WriteFullLogFile(const char* text, size_t len);
-
 void EnsureAltStack()
 {
     // Свой alt-stack на поток, где идёт защищённое выполнение, чтобы ловить и переполнение стека.
