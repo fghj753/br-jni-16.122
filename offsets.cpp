@@ -15,9 +15,9 @@ void COffset::Initialise()
 	Add(xorstr("CNetGame::Packet_GUI"), 0x17292DC, eArchType::ARM64);
 	Add(xorstr("Gui::DeliverNetworkUiEvents"), 0x0, eArchType::ARM64);
 	Add(xorstr("CNetGame::Packet_TrailerSync"), 0x1728850, eArchType::ARM64);
-	Add(xorstr("CNetGame::m_pRakClient"), 0x352A560, eArchType::ARM64);
-	Add(xorstr("CNetGame::m_iGameState"), 0x352A568, eArchType::ARM64);
-	Add(xorstr("CNetGame::m_pPlayerPool"), 0x352A570, eArchType::ARM64);
+	Add(xorstr("CNetGame::m_pRakClient"), 0x3719238, eArchType::ARM64);
+	Add(xorstr("CNetGame::m_iGameState"), 0x3719240, eArchType::ARM64);
+	Add(xorstr("CNetGame::m_pPlayerPool"), 0x3719248, eArchType::ARM64);
 	Add(xorstr("Native::GetPlayerAt"), 0x1740B7C, eArchType::ARM64);
 	Add(xorstr("Native::StoreOnFoot"), 0x17656F8, eArchType::ARM64);
 	Add(xorstr("Native::StoreInCar"), 0x1768C10, eArchType::ARM64);
@@ -25,8 +25,8 @@ void COffset::Initialise()
 	Add(xorstr("Native::StoreAim"), 0x17656F8, eArchType::ARM64);
 	Add(xorstr("Native::StoreBullet"), 0x1769894, eArchType::ARM64);
 	Add(xorstr("Native::StoreUnoccupied"), 0x176A3BC, eArchType::ARM64);
-	Add(xorstr("CNetGame::m_pVehiclePool"), 0x352A578, eArchType::ARM64);
-	Add(xorstr("CNetGame::m_pTextDrawPool"), 0x352A590, eArchType::ARM64);
+	Add(xorstr("CNetGame::m_pVehiclePool"), 0x3719250, eArchType::ARM64);
+	Add(xorstr("CNetGame::m_pTextDrawPool"), 0x0, eArchType::ARM64);
 	Add(xorstr("CNetVehiclePool::New"), 0x1771AE4, eArchType::ARM64);
 	Add(xorstr("CChat::AddDebugMessage"), 0xC87E90, eArchType::ARM64);
 	Add(xorstr("RakClient::Connect"), 0x1AE0CBC, eArchType::ARM64);
