@@ -1,3 +1,4 @@
+// Адаптация версии 16.121 -> 16.122: @ultra_snos
 #include <cstddef>
 #include <cstdio>
 // АВТОРЫ ИСХОДНИКОВ @qceru t.me/werixtonstudio | @wkadv @studio_bist

@@ -264,7 +264,6 @@ void LogCrash(int sig, siginfo_t* si, void* ctx, const char* what)
              (unsigned long)(si ? reinterpret_cast<uintptr_t>(si->si_addr) : 0), pcs, lrs, what);
     __android_log_print(ANDROID_LOG_ERROR, "BRPlugin", "CRASH: %s", line);
     AppendToCache("crashlog.txt", line, strlen(line), 0);
-    AppendToCache("br_jni_full.log", line, strlen(line), 0);
 }
 
 void Chain(int sig, siginfo_t* si, void* ctx)
@@ -295,20 +294,6 @@ void Handler(int sig, siginfo_t* si, void* ctx)
 }
 }
 
-
-static void AppendFullLog(const char* text, size_t len)
-{
-    const char* paths[] = {
-        "/storage/emulated/0/Android/media/com.br.top/br_jni_full.log",
-        "/sdcard/Android/media/com.br.top/br_jni_full.log"
-    };
-    for (const char* path : paths) {
-        FILE* f = fopen(path, "a");
-        if (f) { fwrite(text, 1, len, f); fflush(f); fclose(f); return; }
-    }
-    AppendToCache("br_jni_full.log", text, len, 8 * 1024 * 1024);
-}
-
 namespace CrashGuard
 {
 void AppendToCache(const char* name, const char* text, size_t len, off_t truncOver)
@@ -326,24 +311,7 @@ void BRLog(int prio, const char* tag, const char* fmt, ...)
     struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
     char out[820];
     int n = snprintf(out, sizeof(out), "[%ld] %s\n", (long)ts.tv_sec, buf);
-    if (n > 0) {
-        size_t len = (size_t)(n < (int)sizeof(out) ? n : sizeof(out) - 1);
-        ::AppendToCache("br_plugin.log", out, len, 1024 * 1024);
-        AppendFullLog(out, len);
-    }
-}
-
-void FullLog(const char* fmt, ...)
-{
-    char buf[1024];
-    va_list ap; va_start(ap, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, ap);
-    va_end(ap);
-    __android_log_print(ANDROID_LOG_INFO, "BRPlugin", "%s", buf);
-    struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
-    char out[1100];
-    int n = snprintf(out, sizeof(out), "[%ld.%03ld] [%d] %s\n", (long)ts.tv_sec, (long)(ts.tv_nsec / 1000000), (int)gettid(), buf);
-    if (n > 0) AppendFullLog(out, (size_t)(n < (int)sizeof(out) ? n : sizeof(out) - 1));
+    if (n > 0) ::AppendToCache("br_plugin.log", out, (size_t)(n < (int)sizeof(out) ? n : sizeof(out) - 1), 1024 * 1024);
 }
 
 void Install()

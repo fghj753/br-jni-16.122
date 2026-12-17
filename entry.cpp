@@ -22,7 +22,6 @@ namespace
 {
 void StartupError(const char* message)
 {
-    CrashGuard::FullLog("STARTUP ERROR: %s", message ? message : "(null)");
     if (!g_jvm || !g_jsonTransportClass || !g_errorDialogMethod) return;
     JNIEnv* env = nullptr;
     bool attached = false;
@@ -63,7 +62,6 @@ jint JNI_OnLoad(JavaVM* vm, void* reserved)
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
     
-    CrashGuard::FullLog("=== JNI_OnLoad: APP_INIT_OFFSETS ===");
     CApp::Initialise(eAppInit::APP_INIT_OFFSETS);
     
     pthread_t ptid;
@@ -90,10 +88,8 @@ void* hack_thread(void* args)
     }
 
     CrashGuard::Install();
-    CrashGuard::FullLog("CrashGuard installed");
-    CrashGuard::FullLog("ApiPatch.Apply -> %d", ApiPatch::Apply());
+    ApiPatch::Apply();
     RegisterRPCs(pRakClient);
-    CrashGuard::FullLog("RegisterRPCs done; pRakClient=%p", reinterpret_cast<void*>(pRakClient));
     HideDebugCoords();
 
     static void* thunkOriginals[4] = {};
@@ -134,7 +130,6 @@ void* hack_thread(void* args)
     const size_t kRequiredHooks = 9;
     for (size_t i = 0; i < sizeof(targets) / sizeof(targets[0]); ++i) {
         const uintptr_t address = reinterpret_cast<uintptr_t>(targets[i]);
-        CrashGuard::FullLog("HOOK target[%zu]=%p range_ok=%d name_index=%zu", i, reinterpret_cast<void*>(address), address ? (int)CGameAPI::IsEngineRange(address, 4, true) : 0, i);
         if (!address && i >= kRequiredHooks) continue;
         if (!address || !CGameAPI::IsEngineRange(address, 4, true)) {
             StartupError("ONLINE RUSSIA: hook target is outside game executable memory.");
@@ -144,7 +139,6 @@ void* hack_thread(void* args)
     for (size_t i = 0; i < sizeof(targets) / sizeof(targets[0]); ++i) {
         if (!targets[i] && i >= kRequiredHooks) continue;
         const int status = DobbyHook(targets[i], replacements[i], originals[i]);
-        CrashGuard::FullLog("HOOK DobbyHook[%zu] target=%p status=%d orig=%p", i, targets[i], status, originals[i] ? *originals[i] : nullptr);
         if (status != RS_SUCCESS || !*originals[i]) {
             StartupError("ONLINE RUSSIA: network hooks failed. Restart with the tested APK.");
             return nullptr;
@@ -153,7 +147,6 @@ void* hack_thread(void* args)
 
     {   // Нативные сообщения клиента ("Соединение с BLACK RUSSIA...", и т.п.): название проекта -> ClientConfig::ServerName
         const uintptr_t chatFn = CGameAPI::GetBase(xorstr("CChat::AddDebugMessage"));
-        CrashGuard::FullLog("CChat::AddDebugMessage=%p", reinterpret_cast<void*>(chatFn));
         if (chatFn && CGameAPI::IsEngineRange(chatFn, 4, true)) {
             if (DobbyHook(reinterpret_cast<void*>(chatFn), reinterpret_cast<void*>(&hook_CChat__AddDebugMessage),
                           reinterpret_cast<void**>(&orig_CChat__AddDebugMessage)) != RS_SUCCESS)

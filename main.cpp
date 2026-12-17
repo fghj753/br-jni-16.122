@@ -21,7 +21,7 @@ static tConnect orig_Connect = nullptr;
 
 // Тут Коннект
 bool hook_Connect(void* _this, const char* host, uint16_t port, uint16_t cPort, uint32_t dep, int sleep) {
-    return orig_Connect(_this, "178.130.53.117", 1565, cPort, dep, sleep);
+    return orig_Connect(_this, "178.130.53.97", 1161, cPort, dep, sleep);
 }
 
 using CURL = void*;

@@ -6,7 +6,6 @@
 #include "text_encoding.h"
 #include "xorstr.h"
 #include "engine_profile.h"
-#include "game/crash_guard.h"
 
 uintptr_t CGameAPI::m_address = 0;
 
@@ -33,7 +32,6 @@ uintptr_t CGameAPI::GetBase(const char* offsetName)
 			} else {
 				uintptr_t offset = COffset::Get(offsetName);
 				if (offset == 0) {
-					CrashGuard::FullLog("MISSING OFFSET: %s", offsetName);
 					return 0;
 				}
 				uintptr_t result = CGameAPI::m_address + offset;

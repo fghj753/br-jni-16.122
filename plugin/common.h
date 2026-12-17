@@ -1,3 +1,4 @@
+// Адаптация версии 16.121 -> 16.122: @ultra_snos
 #pragma once
 
 #include <cstddef>

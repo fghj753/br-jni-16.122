@@ -7,8 +7,8 @@
 
 namespace ClientConfig
 {
-    inline constexpr char ServerHost[] = "178.130.53.117:";
-    inline constexpr uint16_t ServerPort = 1565;
+    inline constexpr char ServerHost[] = "178.130.53.97";
+    inline constexpr uint16_t ServerPort = 1161;
     inline constexpr char ServerName[] = "DEVELOPER TAMIK";
 
     inline constexpr char ApiBaseUrl[] = "https://Developer_tamik/";
