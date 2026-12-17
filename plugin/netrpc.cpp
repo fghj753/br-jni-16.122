@@ -233,7 +233,7 @@ namespace
         out.Write(color);
         out.Write(static_cast<uint32_t>(utf.size()));
         out.Write(utf.data(), static_cast<int>(utf.size()));
-        CallWithPayload(p, out, 0x1743B08);
+        CallWithPayload(p, out, 0x179A27C);
     }
 
     void ChatBubbleNew(RPCParameters* p)
@@ -249,7 +249,7 @@ namespace
         if (!RecodeText8(in, out)) {
             return;
         }
-        CallWithPayload(p, out, 0x174E28C);
+        CallWithPayload(p, out, 0x17A5974);
     }
 
     void GameTextNew(RPCParameters* p)
@@ -271,11 +271,11 @@ namespace
         out.Write(time);
         out.Write(static_cast<uint32_t>(utf.size()));
         out.Write(utf.data(), static_cast<int>(utf.size()));
-        CallWithPayload(p, out, 0x174A16C);
+        CallWithPayload(p, out, 0x17A17F4);
     }
 
-    void ShowDialogNew(RPCParameters* p) { DialogToNewClient(p, 0x174E454); }
-    void ShowDialogExNew(RPCParameters* p) { DialogToNewClient(p, 0x174E608); }
+    void ShowDialogNew(RPCParameters* p) { DialogToNewClient(p, 0x17A5AB8); }
+    void ShowDialogExNew(RPCParameters* p) { DialogToNewClient(p, 0x17A61F0); }
 
     void Create3DTextLabelNew(RPCParameters* p)
     {
@@ -287,7 +287,7 @@ namespace
         if (!RecodeCompressedText(in, out, 1024)) {
             return;
         }
-        CallWithPayload(p, out, 0x1746E74);
+        CallWithPayload(p, out, 0x179E684);
     }
 }
 
@@ -370,13 +370,13 @@ namespace
         ctx.params = *p;
         ctx.params.input = ctx.buf;
         ctx.params.numberOfBitsOfData = bits;
-        const uintptr_t handler = OrGameRpc(0x1746568);
+        const uintptr_t handler = OrGameRpc(0x0);
         if (!handler || handler == reinterpret_cast<uintptr_t>(&OrBlockedRpc)) {
             return;
         }
         struct Run { static void Do(void* a) {
             Ctx* c = static_cast<Ctx*>(a);
-            reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x1746568))(&c->params);
+            reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x0))(&c->params);
         } };
         if (!CrashGuard::RunGuarded(&Run::Do, &ctx)) {
             CrashGuard::BRLog(ANDROID_LOG_ERROR, "BRPlugin", "WorldVehicleRemove(%u): сбой подавлен", (unsigned)vehicleId);
@@ -398,7 +398,7 @@ namespace
         RPCParameters q = tmpl;
         q.input = buf;
         q.numberOfBitsOfData = 24u;
-        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x16423A8))(&q);
+        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x17A9F00))(&q);
     }
 
     // RPC 168 (ScrCommonStuff): sub 2 = окно/кнопка взаимодействия (кнопка NPC), обрабатывает нативный клиент (0x16423A8).
@@ -407,7 +407,7 @@ namespace
     // (toggle=1 - пустое окно, toggle=0 вообще ничего не делает). Поэтому короткую форму превращаем в {2, 1, +-id}.
     void CommonStuffLogged(RPCParameters* p)
     {
-        auto native = reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x16423A8));
+        auto native = reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x17A9F00));
         if (p && p->input && p->numberOfBitsOfData == 16u && p->input[0] == 2) {
             const unsigned toggle = p->input[1];
             static unsigned int s_logged = 0;
@@ -465,7 +465,7 @@ namespace
             return;
         }
 
-        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x1743DFC))(p);
+        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x179A85C))(p);
     }
 }
 
@@ -480,7 +480,7 @@ namespace
     void InitGameNew(RPCParameters* p)
     {
         using Handler = void(*)(RPCParameters*);
-        const Handler handler = reinterpret_cast<Handler>(OrGameRpc(0x17430BCu));
+        const Handler handler = reinterpret_cast<Handler>(OrGameRpc(0x17998B4u));
         if (!p || !handler) {
             return;
         }
@@ -491,11 +491,11 @@ namespace
         FixBrokenRPC(RPC_InitGame, p, handler);
     }
 
-    void TraceAddGangZone(RPCParameters* p)    { TraceAndCall("AddGangZone", 0x1756EC0, p); }
-    void TraceFlashGangZone(RPCParameters* p)  { TraceAndCall("FlashGangZone", 0x1756FF0, p); }
+    void TraceAddGangZone(RPCParameters* p)    { TraceAndCall("AddGangZone", 0x17AF7B8, p); }
+    void TraceFlashGangZone(RPCParameters* p)  { TraceAndCall("FlashGangZone", 0x17AF9C0, p); }
     void TraceWorldVehicleAdd(RPCParameters* p)
     {
-        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x174565C))(p);
+        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x179CDD4))(p);
     }
 
 }
@@ -526,16 +526,16 @@ namespace
     }
 
     void ShowTextDrawSamp(RPCParameters* p) {
-        AdaptTextDraw("show", 0x17478A0u, p, TextDrawProtocol::Show);
+        AdaptTextDraw("show", 0x179EF58u, p, TextDrawProtocol::Show);
     }
     void HideTextDrawSamp(RPCParameters* p) {
-        AdaptTextDraw("hide", 0x1747B1Cu, p, TextDrawProtocol::Hide);
+        AdaptTextDraw("hide", 0x179F25Cu, p, TextDrawProtocol::Hide);
     }
     void EditTextDrawSamp(RPCParameters* p) {
-        AdaptTextDraw("edit", 0x1747CB4u, p, TextDrawProtocol::Edit);
+        AdaptTextDraw("edit", 0x179F328u, p, TextDrawProtocol::Edit);
     }
     void SelectTextDrawSamp(RPCParameters* p) {
-        AdaptTextDraw("select", 0x1747D88u, p, TextDrawProtocol::Select);
+        AdaptTextDraw("select", 0x179F438u, p, TextDrawProtocol::Select);
     }
 }
 
@@ -578,7 +578,7 @@ namespace
         RPCParameters converted = *p;
         converted.input = out.GetData();
         converted.numberOfBitsOfData = out.GetNumberOfBitsUsed();
-        reinterpret_cast<void(*)(RPCParameters*)>(GameHandler(0x332A45, 0x1749A1C))(&converted);
+        reinterpret_cast<void(*)(RPCParameters*)>(GameHandler(0x0, 0x17A10FC))(&converted);
     }
 
     void SetPlayerAttachedObjectToGame(RPCParameters* p)
@@ -618,7 +618,7 @@ namespace
         RPCParameters converted = *p;
         converted.input = out.GetData();
         converted.numberOfBitsOfData = out.GetNumberOfBitsUsed();
-        reinterpret_cast<void(*)(RPCParameters*)>(GameHandler(0x0, 0x1640364))(&converted);
+        reinterpret_cast<void(*)(RPCParameters*)>(GameHandler(0x0, 0x0))(&converted);
     }
 
     void ScmEventToGame(RPCParameters* p)
@@ -639,7 +639,7 @@ namespace
                 }
             }
         }
-        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x17573E0))(p);
+        reinterpret_cast<void(*)(RPCParameters*)>(OrGameRpc(0x17AFD58))(p);
     }
 
     void RemoveComponentToGame(RPCParameters* p)
@@ -654,22 +654,22 @@ namespace
                 return;
             }
         }
-        reinterpret_cast<void(*)(RPCParameters*)>(GameHandler(0x332491, 0x1749300))(p);
+        reinterpret_cast<void(*)(RPCParameters*)>(GameHandler(0x0, 0x0))(p);
     }
 
     void RegisterGameExtraRPCs(RakClientInterface* pInterface)
     {
         using Handler = void (*)(RPCParameters*);
-        pInterface->RegisterAsRemoteProcedureCall(&g_rpcMaxHealth, reinterpret_cast<Handler>(GameHandler(0x33A399, 0x1757654)));
-        pInterface->RegisterAsRemoteProcedureCall(&g_rpcMaxArmour, reinterpret_cast<Handler>(GameHandler(0x33A435, 0x1757654)));
-        pInterface->RegisterAsRemoteProcedureCall(&g_rpcVehicleNitro, reinterpret_cast<Handler>(GameHandler(0x0, 0x174D904)));
-        pInterface->RegisterAsRemoteProcedureCall(&g_rpcEntityOutline, reinterpret_cast<Handler>(GameHandler(0x339375, 0x17568C8)));
-        pInterface->RegisterAsRemoteProcedureCall(&g_rpcRadioStream, reinterpret_cast<Handler>(GameHandler(0x330D59, 0x17473F0)));
+        pInterface->RegisterAsRemoteProcedureCall(&g_rpcMaxHealth, reinterpret_cast<Handler>(GameHandler(0x0, 0x17B0060)));
+        pInterface->RegisterAsRemoteProcedureCall(&g_rpcMaxArmour, reinterpret_cast<Handler>(GameHandler(0x0, 0x17B0060)));
+        pInterface->RegisterAsRemoteProcedureCall(&g_rpcVehicleNitro, reinterpret_cast<Handler>(GameHandler(0x0, 0x0)));
+        pInterface->RegisterAsRemoteProcedureCall(&g_rpcEntityOutline, reinterpret_cast<Handler>(GameHandler(0x0, 0x0)));
+        pInterface->RegisterAsRemoteProcedureCall(&g_rpcRadioStream, reinterpret_cast<Handler>(GameHandler(0x0, 0x0)));
         pInterface->RegisterAsRemoteProcedureCall(&g_rpcUpdateLabel, reinterpret_cast<Handler>(GameHandler(0x331009, 0x0)));
         pInterface->RegisterAsRemoteProcedureCall(&g_rpcActorAttachedObject, reinterpret_cast<Handler>(GameHandler(0x3358E9, 0x0)));
         pInterface->RegisterAsRemoteProcedureCall(&g_rpcDialogEx, ShowDialogExNew);
         
-        pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectPos, reinterpret_cast<Handler>(GameHandler(0x333825, 0x174BC24)));
+        pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectPos, reinterpret_cast<Handler>(GameHandler(0x0, 0x17A366C)));
         pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrRemoveComponent, RemoveComponentToGame);
         pInterface->RegisterAsRemoteProcedureCall(&RPC_DamageVehicle, DamageVehicleToGame);
     }
@@ -690,7 +690,7 @@ void OrApplyVehicleNitro(const RPCParameters* tmpl, uint16_t vehicleId, uint8_t 
     if (vehicleId == 0 || vehicleId >= 2000 || level > 3) {
         return;
     }
-    const uintptr_t handler = GameHandler(0x0, 0x174D904);   
+    const uintptr_t handler = GameHandler(0x0, 0x0);
     if (!handler) {
         return;
     }
@@ -715,104 +715,104 @@ void RegisterRPCs(RakClientInterface* pInterface)
       return;
   }
   
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrMoveObject, ((void (*)(RPCParameters*))(OrGameRpc(0x1756FF0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehicleZAngle, ((void (*)(RPCParameters*))(OrGameRpc(0x1749444))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerColor, ((void (*)(RPCParameters*))(OrGameRpc(0x174A4F0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraPos, ((void (*)(RPCParameters*))(OrGameRpc(0x1748094))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetRaceCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x163FDD4))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrMoveObject, ((void (*)(RPCParameters*))(OrGameRpc(0x17AFB70))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehicleZAngle, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0A58))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerColor, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1C20))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraPos, ((void (*)(RPCParameters*))(OrGameRpc(0x179F70C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetRaceCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x17A7914))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_StopAudioStream, OrBlockedRpc);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraLookAt, ((void (*)(RPCParameters*))(OrGameRpc(0x1748188))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrVehicleParams, ((void (*)(RPCParameters*))(OrGameRpc(0x163D184))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraLookAt, ((void (*)(RPCParameters*))(OrGameRpc(0x179F80C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrVehicleParams, ((void (*)(RPCParameters*))(OrGameRpc(0x17A4740))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrAddGangZone, TraceAddGangZone);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerSkin, ((void (*)(RPCParameters*))(OrGameRpc(0x174832C))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, ((void (*)(RPCParameters*))(OrGameRpc(0x1641204))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerSkin, ((void (*)(RPCParameters*))(OrGameRpc(0x179F9E8))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, ((void (*)(RPCParameters*))(OrGameRpc(0x17A8D48))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrResetPlayerWeapons, OrBlockedRpc);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDetachTrailerFromVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x1757654))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDetachTrailerFromVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17AFF90))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrFlashGangZone, TraceFlashGangZone);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ConnectionRejected, ((void (*)(RPCParameters*))(OrGameRpc(0x1744354))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ServerQuit, ((void (*)(RPCParameters*))(OrGameRpc(0x174396C))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehicleVelocity, ((void (*)(RPCParameters*))(OrGameRpc(0x1749444))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_Weather, ((void (*)(RPCParameters*))(OrGameRpc(0x17496A0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrResetMoney, ((void (*)(RPCParameters*))(OrGameRpc(0x17488B8))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerHealth, ((void (*)(RPCParameters*))(OrGameRpc(0x1748A48))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrStopObject, ((void (*)(RPCParameters*))(OrGameRpc(0x174BC24))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehiclePos, ((void (*)(RPCParameters*))(OrGameRpc(0x17491BC))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehicleHealth, ((void (*)(RPCParameters*))(OrGameRpc(0x1749024))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrClearPlayerAnimations, ((void (*)(RPCParameters*))(OrGameRpc(0x163F41C))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetActorFacingAngle, ((void (*)(RPCParameters*))(OrGameRpc(0x174A06C))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerArmour, ((void (*)(RPCParameters*))(OrGameRpc(0x17488B8))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDisableMapIcon, ((void (*)(RPCParameters*))(OrGameRpc(0x164026C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ConnectionRejected, ((void (*)(RPCParameters*))(OrGameRpc(0x179AB44))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ServerQuit, ((void (*)(RPCParameters*))(OrGameRpc(0x179A1A0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehicleVelocity, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0B4C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_Weather, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0E88))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrResetMoney, ((void (*)(RPCParameters*))(OrGameRpc(0x17A059C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerHealth, ((void (*)(RPCParameters*))(OrGameRpc(0x17A025C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrStopObject, ((void (*)(RPCParameters*))(OrGameRpc(0x17A37B8))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehiclePos, ((void (*)(RPCParameters*))(OrGameRpc(0x17A083C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetVehicleHealth, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0754))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrClearPlayerAnimations, ((void (*)(RPCParameters*))(OrGameRpc(0x17A6F1C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetActorFacingAngle, ((void (*)(RPCParameters*))(OrGameRpc(0x17A166C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerArmour, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0324))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDisableMapIcon, ((void (*)(RPCParameters*))(OrGameRpc(0x17A7DAC))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScmEvent, ScmEventToGame);   
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrApplyPlayerAnimation, ((void (*)(RPCParameters*))(OrGameRpc(0xBD9C70))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerDeath, ((void (*)(RPCParameters*))(OrGameRpc(0x17468B8))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x163FBA4))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrClearActorAnimations, ((void (*)(RPCParameters*))(OrGameRpc(0x163FA84))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrRemovePlayerFromVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x1749024))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrTogglePlayerSpectating, ((void (*)(RPCParameters*))(OrGameRpc(0x163CE90))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrStopFlashGangZone, ((void (*)(RPCParameters*))(OrGameRpc(0x1756FF0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_EnterVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x1746628))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ShowActor, ((void (*)(RPCParameters*))(OrGameRpc(0x1749C54))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectRotation, ((void (*)(RPCParameters*))(OrGameRpc(0x174BC24))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerPosFindZ, ((void (*)(RPCParameters*))(OrGameRpc(0x174A4F0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrInterpolateCamera, ((void (*)(RPCParameters*))(OrGameRpc(0x1756B78))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetActorHealth, ((void (*)(RPCParameters*))(OrGameRpc(0x1749A30))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrApplyPlayerAnimation, ((void (*)(RPCParameters*))(OrGameRpc(0x17A68F8))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerDeath, ((void (*)(RPCParameters*))(OrGameRpc(0x179DF1C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x17A76E4))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrClearActorAnimations, ((void (*)(RPCParameters*))(OrGameRpc(0x17A75C4))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrRemovePlayerFromVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17A06A0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrTogglePlayerSpectating, ((void (*)(RPCParameters*))(OrGameRpc(0x17A444C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrStopFlashGangZone, ((void (*)(RPCParameters*))(OrGameRpc(0x17AFAA4))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_EnterVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x179DD0C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ShowActor, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1240))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectRotation, ((void (*)(RPCParameters*))(OrGameRpc(0x17A3888))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerPosFindZ, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1FF4))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrInterpolateCamera, ((void (*)(RPCParameters*))(OrGameRpc(0x17AF578))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetActorHealth, ((void (*)(RPCParameters*))(OrGameRpc(0x17A148C))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_InitGame, InitGameNew);
   pInterface->RegisterAsRemoteProcedureCall(&g_rpcInitGameBR, InitGameNew);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrGivePlayerWeapon, ((void (*)(RPCParameters*))(OrGameRpc(0x1746B04))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrAttachTrailerToVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x1757430))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetTimeEx, ((void (*)(RPCParameters*))(OrGameRpc(0x1749A1C))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetWeaponAmmo, ((void (*)(RPCParameters*))(OrGameRpc(0x1746C58))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrHaveSomeMoney, ((void (*)(RPCParameters*))(OrGameRpc(0x1748DEC))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerWantedLevel, ((void (*)(RPCParameters*))(OrGameRpc(0x174A4F0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrGivePlayerWeapon, ((void (*)(RPCParameters*))(OrGameRpc(0x179E210))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrAttachTrailerToVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17AFEA8))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetTimeEx, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1014))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetWeaponAmmo, ((void (*)(RPCParameters*))(OrGameRpc(0x179E2F0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrHaveSomeMoney, ((void (*)(RPCParameters*))(OrGameRpc(0x17A04D0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerWantedLevel, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1E9C))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDialogBox, ShowDialogNew);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerVelocity, ((void (*)(RPCParameters*))(OrGameRpc(0x1749600))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetMapIcon, ((void (*)(RPCParameters*))(OrGameRpc(0x1640078))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerVelocity, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0C60))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetMapIcon, ((void (*)(RPCParameters*))(OrGameRpc(0x17A7BB8))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldVehicleAdd, TraceWorldVehicleAdd);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDestroyObject, ((void (*)(RPCParameters*))(OrGameRpc(0x174BC24))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrLinkVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17488B8))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDestroyObject, ((void (*)(RPCParameters*))(OrGameRpc(0x17A342C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrLinkVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17A05B8))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ClientMessage, ClientMessageNew);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerFacingAngle, ((void (*)(RPCParameters*))(OrGameRpc(0x1748188))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_DisableCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x163FD60))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerFacingAngle, ((void (*)(RPCParameters*))(OrGameRpc(0x179F908))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_DisableCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x17A78A0))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrShowTextDraw, ShowTextDrawSamp);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldTime, ((void (*)(RPCParameters*))(OrGameRpc(0x17496A0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_PlayAudioStream, ((void (*)(RPCParameters*))(OrGameRpc(0x1641354))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldTime, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0F50))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_PlayAudioStream, ((void (*)(RPCParameters*))(OrGameRpc(0x17A8E98))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_SetArmedWeapon, OrBlockedRpc);
   pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldVehicleRemove, SafeWorldVehicleRemove);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrApplyActorAnimation, ((void (*)(RPCParameters*))(OrGameRpc(0x163F564))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrApplyActorAnimation, ((void (*)(RPCParameters*))(OrGameRpc(0x17A7070))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerRemove, SafeWorldPlayerRemove);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ExitVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0xB03660))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_DisableRaceCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x1640004))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_Pickup, ((void (*)(RPCParameters*))(OrGameRpc(0x1746C58))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ExitVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x179DE28))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_DisableRaceCheckpoint, ((void (*)(RPCParameters*))(OrGameRpc(0x17A7B44))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_Pickup, ((void (*)(RPCParameters*))(OrGameRpc(0x179E3D4))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSelectTextDraw, SelectTextDrawSamp);
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ChatBubble, ChatBubbleNew);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetInterior, ((void (*)(RPCParameters*))(OrGameRpc(0x1748A48))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetInterior, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0178))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrHideTextDraw, HideTextDrawSamp);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCreateExplosion, ((void (*)(RPCParameters*))(OrGameRpc(0xBB3250))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetActorPos, ((void (*)(RPCParameters*))(OrGameRpc(0x1749F14))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_HideActor, ((void (*)(RPCParameters*))(OrGameRpc(0x1749A30))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrPlayerSpectatePlayer, ((void (*)(RPCParameters*))(OrGameRpc(0x163CF64))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCreateExplosion, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1974))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_SetActorPos, ((void (*)(RPCParameters*))(OrGameRpc(0x17A157C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_HideActor, ((void (*)(RPCParameters*))(OrGameRpc(0x17A13D0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrPlayerSpectatePlayer, ((void (*)(RPCParameters*))(OrGameRpc(0x17A4520))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrEditTextDraw, EditTextDrawSamp);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrPutPlayerInVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x1748DEC))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrPutPlayerInVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17A03EC))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCreate3DTextLabel, SafeCreate3DTextLabel);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetSpawnInfo, ((void (*)(RPCParameters*))(OrGameRpc(0x1747E34))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraBehindPlayer, ((void (*)(RPCParameters*))(OrGameRpc(0x1748A48))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerPos, ((void (*)(RPCParameters*))(OrGameRpc(0x17468B8))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_DestroyPickup, ((void (*)(RPCParameters*))(OrGameRpc(0x1746E74))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrVehicleParamsEx, ((void (*)(RPCParameters*))(OrGameRpc(0x163D28C))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrTogglePlayerControllable, ((void (*)(RPCParameters*))(OrGameRpc(0xB755B4))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrPlayerSpectateVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x163D074))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ServerJoin, ((void (*)(RPCParameters*))(OrGameRpc(0x174388C))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrRemoveGangZone, ((void (*)(RPCParameters*))(OrGameRpc(0x1756EC0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerAdd, ((void (*)(RPCParameters*))(OrGameRpc(0x1743CD0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_RequestSpawn, ((void (*)(RPCParameters*))(OrGameRpc(0x1743CD0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetSpawnInfo, ((void (*)(RPCParameters*))(OrGameRpc(0x179F5CC))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraBehindPlayer, ((void (*)(RPCParameters*))(OrGameRpc(0x17A0140))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerPos, ((void (*)(RPCParameters*))(OrGameRpc(0x179DFEC))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_DestroyPickup, ((void (*)(RPCParameters*))(OrGameRpc(0x179E5BC))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrVehicleParamsEx, ((void (*)(RPCParameters*))(OrGameRpc(0x17A4848))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrTogglePlayerControllable, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1AA0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrPlayerSpectateVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17A4630))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ServerJoin, ((void (*)(RPCParameters*))(OrGameRpc(0x1799FBC))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrRemoveGangZone, ((void (*)(RPCParameters*))(OrGameRpc(0x17AF8F4))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerAdd, ((void (*)(RPCParameters*))(OrGameRpc(0x179A450))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_RequestSpawn, ((void (*)(RPCParameters*))(OrGameRpc(0x179A42C))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDisplayGameText, GameTextNew);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerName, ((void (*)(RPCParameters*))(OrGameRpc(0x174A4F0))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerName, ((void (*)(RPCParameters*))(OrGameRpc(0x17A1D98))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerAttachedObject, SetPlayerAttachedObjectToGame);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCustomizeVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x1641D58))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCustomizeVehicle, ((void (*)(RPCParameters*))(OrGameRpc(0x17A98B0))));
   pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCommonStuff, CommonStuffLogged);
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCreateObject, ((void (*)(RPCParameters*))(OrGameRpc(0x174A4F0))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCreateWayPoint, (void (*)(RPCParameters*))((OrGameRpc(0x1747218))));
-  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDestroyWayPoint, (void (*)(RPCParameters*))((OrGameRpc(0x1747358))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCreateObject, ((void (*)(RPCParameters*))(OrGameRpc(0x17A210C))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrCreateWayPoint, (void (*)(RPCParameters*))((OrGameRpc(0x179E858))));
+  pInterface->RegisterAsRemoteProcedureCall(&RPC_ScrDestroyWayPoint, (void (*)(RPCParameters*))((OrGameRpc(0x179E9B8))));
   RegisterGameExtraRPCs(pInterface);
 }
 
