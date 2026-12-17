@@ -27,7 +27,7 @@ namespace ClientConfig
     inline constexpr bool     NetLogToChat = true;
     inline constexpr bool     IgnoreCrashes = true;
     inline constexpr bool     GuiRouteToJava = true;
-    inline constexpr uint16_t NativeGuiIds[] = { 50 };
+    inline constexpr uint16_t NativeGuiIds[] = { 22, 33, 50 };
     inline constexpr bool     NoAutoReloadWhileClip = true;
     inline constexpr bool     InteractionConvertShortForm = true;
     inline constexpr uint32_t InteractionButtonId = 11;
