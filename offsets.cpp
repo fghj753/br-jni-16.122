@@ -13,7 +13,7 @@ void COffset::Initialise()
 	Add(xorstr("CNetGame::ProcessNetwork"), 0x17237D8, eArchType::ARM64);
 	Add(xorstr("CNetGame::Packet_TurnLightsSync"), 0x1729194, eArchType::ARM64);
 	Add(xorstr("CNetGame::Packet_GUI"), 0x17292DC, eArchType::ARM64);
-	Add(xorstr("Gui::DeliverNetworkUiEvents"), 0xB650D8, eArchType::ARM64);
+	Add(xorstr("Gui::DeliverNetworkUiEvents"), 0x0, eArchType::ARM64);
 	Add(xorstr("CNetGame::Packet_TrailerSync"), 0x1728850, eArchType::ARM64);
 	Add(xorstr("CNetGame::m_pRakClient"), 0x352A560, eArchType::ARM64);
 	Add(xorstr("CNetGame::m_iGameState"), 0x352A568, eArchType::ARM64);
@@ -28,7 +28,7 @@ void COffset::Initialise()
 	Add(xorstr("CNetGame::m_pVehiclePool"), 0x352A578, eArchType::ARM64);
 	Add(xorstr("CNetGame::m_pTextDrawPool"), 0x352A590, eArchType::ARM64);
 	Add(xorstr("CNetVehiclePool::New"), 0x1771AE4, eArchType::ARM64);
-	Add(xorstr("CChat::AddDebugMessage"), 0xC5B028, eArchType::ARM64);
+	Add(xorstr("CChat::AddDebugMessage"), 0xC87E90, eArchType::ARM64);
 	Add(xorstr("RakClient::Connect"), 0x1AE0CBC, eArchType::ARM64);
 	Add(xorstr("RakClient::Send"), 0x1AE0FBC, eArchType::ARM64);
 	Add(xorstr("RakClient::RPC"), 0x1AE16C4, eArchType::ARM64);
@@ -38,7 +38,7 @@ void COffset::Initialise()
 	Add(xorstr("RakClient::IsConnected"), 0x1AE1310, eArchType::ARM64);
 	Add(xorstr("RakClientInterface::IsConnected"), 0x1AE132C, eArchType::ARM64);
 	Add(xorstr("ServerItem::FromJson"), 0x145BAC8, eArchType::ARM64);
-	Add(xorstr("Debug::ShowCoords"), 0x2226920, eArchType::ARM64);
+	Add(xorstr("Debug::ShowCoords"), 0x0, eArchType::ARM64);
 	Add(xorstr("CHudControls::SetPressed"), 0xBB1148, eArchType::ARM64);
 	Add(xorstr("CWidgetButtonReloadGun::Update"), 0xC1ACB4, eArchType::ARM64);
 	Add(xorstr("CWeapon::NeedsReload"), 0x197F9B8, eArchType::ARM64);

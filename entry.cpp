@@ -95,7 +95,7 @@ void* hack_thread(void* args)
     CrashGuard::FullLog("ApiPatch.Apply -> %d", ApiPatch::Apply());
     RegisterRPCs(pRakClient);
     CrashGuard::FullLog("RegisterRPCs done; pRakClient=%p", reinterpret_cast<void*>(pRakClient));
-    HideDebugCoords();
+    CrashGuard::FullLog("Skip HideDebugCoords (offset not verified)");
 
     static void* thunkOriginals[4] = {};
     void* targets[] = {
@@ -161,8 +161,7 @@ void* hack_thread(void* args)
                 orig_CChat__AddDebugMessage = nullptr;
         }
     }
-    HudButtons::Install();   // необязательный хук: нитро/перезарядка
-    GuiEventLogger::Install(); // логгер GUI-слоя (DeliverNetworkUiEvents) → cache/gui_events.log
+    CrashGuard::FullLog("Skip optional HudButtons/GuiEventLogger hooks until offset verification");
 
 	pthread_exit(nullptr);
     return nullptr;
