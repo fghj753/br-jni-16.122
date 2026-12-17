@@ -480,7 +480,7 @@ namespace
     void InitGameNew(RPCParameters* p)
     {
         using Handler = void(*)(RPCParameters*);
-        const Handler handler = reinterpret_cast<Handler>(OrGameRpc(0xB1A500u));
+        const Handler handler = reinterpret_cast<Handler>(OrGameRpc(0x17430BCu));
         if (!p || !handler) {
             return;
         }
