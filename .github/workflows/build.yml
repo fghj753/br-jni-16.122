@@ -1,0 +1,33 @@
+name: Build JNI (NDK r25c)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install NDK r25c
+        run: |
+          curl -fsSL -o /tmp/android-ndk-r25c.zip https://dl.google.com/android/repository/android-ndk-r25c-linux.zip
+          unzip -q /tmp/android-ndk-r25c.zip -d /tmp
+          echo "ANDROID_NDK_HOME=/tmp/android-ndk-r25c" >> $GITHUB_ENV
+
+      - name: Build with ndk-build
+        run: |
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk APP_ABI="arm64-v8a armeabi-v7a" -j"$(nproc)"
+          find libs -type f -name '*.so' -printf '%p %s\n'
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_id }}" libs/arm64-v8a/libplugin.so libs/armeabi-v7a/libplugin.so -R "${{ github.repository }}" -t "build-${{ github.run_id }}" --notes "NDK r25c build"
