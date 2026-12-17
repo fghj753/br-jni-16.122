@@ -20,6 +20,7 @@
 #include "plugin/common.h"
 #include "game/chat.h"
 #include "plugin.h"
+#include "game/crash_guard.h"
 #include <android/log.h>
 #include "xorstr.h"
 
@@ -2848,6 +2849,9 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
 #endif
 		return false;
 	}
+
+	CrashGuard::FullLog("RPC IN id=%u bits=%u registered=%s", incomingRpcId,
+		rpcParms.numberOfBitsOfData, rpcIndex == UNDEFINED_RPC_INDEX ? "NO" : "YES");
 
 	// Temporary TextDraw diagnostics: report matching incoming RPC IDs in the game chat,
 	// even when the RPC has not been registered and would otherwise be silently dropped.

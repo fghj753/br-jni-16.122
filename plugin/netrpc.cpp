@@ -274,8 +274,14 @@ namespace
         CallWithPayload(p, out, 0x17A17F4);
     }
 
-    void ShowDialogNew(RPCParameters* p) { DialogToNewClient(p, 0x17A5AB8); }
-    void ShowDialogExNew(RPCParameters* p) { DialogToNewClient(p, 0x17A61F0); }
+    void ShowDialogNew(RPCParameters* p) {
+        CrashGuard::FullLog("DIALOG SAMP received bits=%u", p ? p->numberOfBitsOfData : 0u);
+        DialogToNewClient(p, 0x17A5AB8);
+    }
+    void ShowDialogExNew(RPCParameters* p) {
+        CrashGuard::FullLog("DIALOG EX received bits=%u", p ? p->numberOfBitsOfData : 0u);
+        DialogToNewClient(p, 0x17A61F0);
+    }
 
     void Create3DTextLabelNew(RPCParameters* p)
     {
