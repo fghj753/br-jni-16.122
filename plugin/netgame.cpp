@@ -699,12 +699,18 @@ static void HandleSampUnoccupiedSync(Packet* pkt)
 
 void CNetGame::ProcessNetwork()
 {
+	static bool s_firstTick = true;
+	if(s_firstTick) { s_firstTick = false; CrashGuard::FullLog("NET ProcessNetwork first tick state=%d rak=%p", GetGameState(), (void*)pRakClient); }
 	Packet* pkt = nullptr;
 	uint8_t packetIdentifier;
     uint32_t processedPackets = 0;
 	while((pkt = pRakClient->Receive()) != nullptr)
 	{
 		packetIdentifier = GetPacketID(pkt);
+		{
+			static unsigned int s_pktLog = 0;
+			if(s_pktLog < 120u) { s_pktLog++; CrashGuard::FullLog("NET PKT id=%u len=%u state=%d", (unsigned)packetIdentifier, (unsigned)(pkt ? pkt->length : 0), GetGameState()); }
+		}
 		switch(packetIdentifier)
 		{
 			case ID_FAILED_INITIALIZE_ENCRIPTION:
@@ -1055,10 +1061,13 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* pkt)
 	bsSend.Write(auth_bs, byteAuthBSLen);
 	bsSend.Write(byteClientverLen);
 	bsSend.Write(sampVersion, byteClientverLen);
+	CrashGuard::FullLog("NET ConnectionSucceeded id=%u challenge=%u authLen=%u name=%s", (unsigned)MyPlayerID, uiChallenge, (unsigned)byteAuthBSLen, localPlayerName);
 	if (!pRakClient->RPC(&RPC_ClientJoin, &bsSend, HIGH_PRIORITY, RELIABLE, 0,
 		false, UNASSIGNED_NETWORK_ID, nullptr)) {
+		CrashGuard::FullLog("NET ClientJoin RPC send FAILED");
 		return;
 	}
+	CrashGuard::FullLog("NET ClientJoin RPC sent");
 	
 	SetGameState(GAMESTATE_AWAIT_JOIN);
     ResetGuiSession(true);

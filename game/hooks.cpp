@@ -118,8 +118,7 @@ static void SetEngineString(uint8_t* s, const char* text)
 
 void HideDebugCoords()
 {
-    const uintptr_t flag = CGameAPI::GetBase(xorstr("Debug::ShowCoords"));
-    if (flag && CGameAPI::IsEngineRange(flag, 1, false)) *reinterpret_cast<volatile uint8_t*>(flag) = 0;
+    // offset not verified for 16.122; disabled to avoid per-frame missing-offset spam
 }
 
 uintptr_t (*orig_ServerItem__FromJson)(const void* json, uint8_t* item);
@@ -133,12 +132,18 @@ uintptr_t hook_ServerItem__FromJson(const void* json, uint8_t* item)
 bool (*orig_RakClient__Connect)(uintptr_t thiz, const char* host, uint16_t serverPort, uint16_t clientPort, int depreciated, const char* password);
 bool hook_RakClient__Connect(uintptr_t thiz, const char* host, uint16_t serverPort, uint16_t clientPort, int depreciated, const char* password)
 {
+    CrashGuard::FullLog("NET Connect hook called thiz=%p host=%s port=%u cport=%u dep=%d pRakClient=%p cfg=%s:%u",
+        (void*)thiz, host ? host : "(null)", (unsigned)serverPort, (unsigned)clientPort, depreciated,
+        (void*)pRakClient, ClientConfig::ServerHost, (unsigned)ClientConfig::ServerPort);
     if (!pRakClient) {
+        CrashGuard::FullLog("NET Connect abort: pRakClient null");
         return false;
     }
     CNetGame::ResetGuiSession();
     CNetGame::SetServerEndpoint(ClientConfig::ServerHost, ClientConfig::ServerPort);
-    return pRakClient->Connect(ClientConfig::ServerHost, ClientConfig::ServerPort, 0, 0, 5);
+    const bool ok = pRakClient->Connect(ClientConfig::ServerHost, ClientConfig::ServerPort, 0, 0, 5);
+    CrashGuard::FullLog("NET Connect result=%d", ok ? 1 : 0);
+    return ok;
 }
 
 static bool RecodeOutgoingText(RakNet::BitStream* bitStream, bool wideLength, RakNet::BitStream& out)
