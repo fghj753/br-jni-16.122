@@ -19,6 +19,7 @@ void COffset::Initialise()
 	Add(xorstr("CNetGame::m_iGameState"), 0x3719240, eArchType::ARM64);
 	Add(xorstr("CNetGame::m_pPlayerPool"), 0x3719248, eArchType::ARM64);
 	Add(xorstr("Native::GetPlayerAt"), 0x1797480, eArchType::ARM64);
+	Add(xorstr("Native::GetPlayerWithLocal"), 0x17974A0, eArchType::ARM64);
 	Add(xorstr("Native::StoreOnFoot"), 0x17BF1A4, eArchType::ARM64);
 	Add(xorstr("Native::StoreInCar"), 0x17C24CC, eArchType::ARM64);
 	Add(xorstr("Native::StorePassenger"), 0x17C4370, eArchType::ARM64);

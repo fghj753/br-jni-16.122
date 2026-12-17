@@ -21,6 +21,7 @@
 #define NETGAME_VERSION 4057
 
 extern RakClientInterface* pRakClient;
+extern void ApplyPlayerChatAnimation(uint16_t playerId, bool show);
 
 std::atomic<uint16_t> CNetGame::m_nLastSAMPDialogID {0};
 std::atomic<uint16_t> CNetGame::m_nMyPlayerID {0};
@@ -556,14 +557,25 @@ static void HandleSampPlayerSync(Packet* pkt)
         bs.ReadBits(reinterpret_cast<unsigned char*>(&d.vecSurfOffsets.y), 32);
         bs.ReadBits(reinterpret_cast<unsigned char*>(&d.vecSurfOffsets.z), 32);
     }
+    bool chatAnim = false;
     if (bs.GetNumberOfUnreadBits() > 0 && ReadFlag(bs)) {
         uint32_t anim = 0;
-        if (bs.ReadBits(reinterpret_cast<unsigned char*>(&anim), 32)) d.dwAnimation = anim;
+        if (bs.ReadBits(reinterpret_cast<unsigned char*>(&anim), 32)) {
+            chatAnim = anim == kChatAnimMagic;
+            d.dwAnimation = chatAnim ? 0u : anim;
+        }
     }
     if (!FiniteV(d.vecPos) || !FiniteQ(d.quatw, d.quatx, d.quaty, d.quatz) || !FiniteV(d.vecMoveSpeed) || !FiniteV(d.vecSurfOffsets)) return;
     d.health = DecodeNibble(hpAp >> 4);
     d.armour = DecodeNibble(hpAp & 0x0F);
     d.byteSpecialAction = SanitizeSpecialAction(d.byteSpecialAction, false, playerId);
+
+    static bool s_remoteChatAnim[kPlayerPoolSize] = {};
+    if (chatAnim != s_remoteChatAnim[playerId]) {
+        s_remoteChatAnim[playerId] = chatAnim;
+        CrashGuard::FullLog("CHAT ANIM remote id=%u show=%d", (unsigned)playerId, chatAnim ? 1 : 0);
+        ApplyPlayerChatAnimation(playerId, chatAnim);
+    }
 
     unsigned char buf[0x50] = {};
     std::memcpy(buf, &d, sizeof(d));

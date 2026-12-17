@@ -11,6 +11,10 @@
 
 #include "game/math/vector.h"
 
+// Маркер анимации набора в чат в поле dwAnimation синхронизации игрока.
+// Старший бит выставлен, чтобы vanilla-клиенты трактовали значение как сброс анимации, а не как индекс.
+constexpr uint32_t kChatAnimMagic = 0x80004348u;
+
 enum BRPacketEnumeration : int32_t
 {
     BR_ID_USER_INTERFACE_SYNC = 27,

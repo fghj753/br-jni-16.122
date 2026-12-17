@@ -10,6 +10,9 @@
 #include "game/crash_guard.h"
 #include <android/log.h>
 
+#include <atomic>
+#include <ctime>
+#include <time.h>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -32,36 +35,70 @@ static void WriteBit(RakNet::BitStream& bs, bool value)
     bs.WriteBits(&bit, 1);
 }
 
-void PlayLocalChatAnimation(bool show)
+namespace
 {
-    uint16_t playerId = CNetGame::m_nMyPlayerID.load();
-    if (CNetGame::GetGameState() != GAMESTATE_CONNECTED || playerId >= 1504u) {
-        return;
+std::atomic<bool> g_chatTyping {false};
+std::atomic<bool> g_localChatAnimApplied {false};
+std::atomic<int> g_chatAnimAttempts {0};
+
+uint64_t ChatNowMs()
+{
+    timespec ts {};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<uint64_t>(ts.tv_sec) * 1000ULL + static_cast<uint64_t>(ts.tv_nsec) / 1000000ULL;
+}
+
+void* GetPlayerForChatAnim(uint16_t playerId)
+{
+    if (playerId >= 1504u) {
+        return nullptr;
     }
-    if (show) {
-        static const char kLib[] = "PED";
-        static const char kName[] = "idle_chat";
-        RakNet::BitStream bs;
-        bs.Write(playerId);
-        bs.Write(static_cast<uint8_t>(3));
-        bs.Write(kLib, 3);
-        bs.Write(static_cast<uint8_t>(9));
-        bs.Write(kName, 9);
-        bs.Write(4.0f);
-        WriteBit(bs, true);
-        WriteBit(bs, false);
-        WriteBit(bs, false);
-        WriteBit(bs, false);
-        bs.Write(static_cast<uint32_t>(0));
-        WriteBit(bs, false);
-        RPCParameters params {};
-        params.input = bs.GetData();
-        params.numberOfBitsOfData = bs.GetNumberOfBitsUsed();
-        uintptr_t handler = CGameAPI::GetBase(xorstr("Native::ApplyPlayerAnimation"));
-        if (handler) {
-            reinterpret_cast<void(*)(RPCParameters*)>(handler)(&params);
-        }
-    } else {
+    static uintptr_t getAt = 0;
+    static uintptr_t poolAddr = 0;
+    if (!getAt) {
+        getAt = CGameAPI::GetBase(xorstr("Native::GetPlayerWithLocal"));
+    }
+    if (!poolAddr) {
+        poolAddr = CGameAPI::GetBase(xorstr("CNetGame::m_pPlayerPool"));
+    }
+    if (!getAt || !poolAddr) {
+        return nullptr;
+    }
+    void* pool = *reinterpret_cast<void**>(poolAddr);
+    if (!pool) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*(*)(void*, uint16_t)>(getAt)(pool, playerId);
+}
+
+struct PedAnimDiag
+{
+    uint32_t state;
+    uint8_t active;
+    int32_t group;
+    uint16_t animId;
+    uint8_t sync;
+};
+
+PedAnimDiag ReadPedAnimDiag(void* ped)
+{
+    PedAnimDiag d {0, 0, 0, 0, 0};
+    if (!ped) {
+        return d;
+    }
+    const uint8_t* b = static_cast<const uint8_t*>(ped);
+    std::memcpy(&d.state, b + 0x494, sizeof(d.state));
+    d.active = b[0x705];
+    std::memcpy(&d.group, b + 0x708, sizeof(d.group));
+    std::memcpy(&d.animId, b + 0x718, sizeof(d.animId));
+    d.sync = b[0x738];
+    return d;
+}
+}
+
+void ApplyPlayerChatAnimation(uint16_t playerId, bool show)
+{
+    if (!show) {
         RakNet::BitStream bs;
         bs.Write(playerId);
         RPCParameters params {};
@@ -71,7 +108,116 @@ void PlayLocalChatAnimation(bool show)
         if (handler) {
             reinterpret_cast<void(*)(RPCParameters*)>(handler)(&params);
         }
+        return;
     }
+
+    static const char kLib[] = "PED";
+    static const char kName[] = "idle_chat";
+    RakNet::BitStream bs;
+    bs.Write(playerId);
+    bs.Write(static_cast<uint8_t>(3));
+    bs.Write(kLib, 3);
+    bs.Write(static_cast<uint8_t>(9));
+    bs.Write(kName, 9);
+    bs.Write(4.0f);
+    WriteBit(bs, true);
+    WriteBit(bs, false);
+    WriteBit(bs, false);
+    WriteBit(bs, false);
+    bs.Write(static_cast<uint32_t>(0));
+    WriteBit(bs, false);
+    RPCParameters params {};
+    params.input = bs.GetData();
+    params.numberOfBitsOfData = bs.GetNumberOfBitsUsed();
+    uintptr_t handler = CGameAPI::GetBase(xorstr("Native::ApplyPlayerAnimation"));
+    if (handler) {
+        reinterpret_cast<void(*)(RPCParameters*)>(handler)(&params);
+    }
+}
+
+void PlayLocalChatAnimation(bool show)
+{
+    g_chatTyping.store(show, std::memory_order_relaxed);
+    CrashGuard::FullLog("CHAT ANIM request show=%d id=%u state=%d",
+        show ? 1 : 0, (unsigned)CNetGame::m_nMyPlayerID.load(), CNetGame::GetGameState());
+}
+
+void ChatAnimationTick()
+{
+    static bool s_wasTyping = false;
+    static bool s_gaveUp = false;
+    static uint64_t s_lastAttemptMs = 0;
+
+    const bool typing = g_chatTyping.load(std::memory_order_relaxed);
+    const bool connected = CNetGame::GetGameState() == GAMESTATE_CONNECTED;
+    const uint16_t playerId = CNetGame::m_nMyPlayerID.load(std::memory_order_relaxed);
+
+    if (!typing || !connected || playerId >= 1504u) {
+        if (connected && playerId < 1504u && (s_wasTyping || g_localChatAnimApplied.load(std::memory_order_relaxed))) {
+            void* ped = GetPlayerForChatAnim(playerId);
+            const PedAnimDiag before = ReadPedAnimDiag(ped);
+            ApplyPlayerChatAnimation(playerId, false);
+            const PedAnimDiag after = ReadPedAnimDiag(GetPlayerForChatAnim(playerId));
+            CrashGuard::FullLog("CHAT ANIM local clear id=%u active=%u->%u state=%u->%u group=%d->%d anim=%u->%u",
+                (unsigned)playerId, before.active, after.active, before.state, after.state,
+                (int)before.group, (int)after.group, (unsigned)before.animId, (unsigned)after.animId);
+        }
+        s_wasTyping = false;
+        s_gaveUp = false;
+        g_localChatAnimApplied.store(false, std::memory_order_relaxed);
+        g_chatAnimAttempts.store(0, std::memory_order_relaxed);
+        s_lastAttemptMs = 0;
+        return;
+    }
+
+    if (!s_wasTyping) {
+        s_wasTyping = true;
+        s_gaveUp = false;
+        g_localChatAnimApplied.store(false, std::memory_order_relaxed);
+        g_chatAnimAttempts.store(0, std::memory_order_relaxed);
+        s_lastAttemptMs = 0;
+        void* startPed = GetPlayerForChatAnim(playerId);
+        const PedAnimDiag start = ReadPedAnimDiag(startPed);
+        CrashGuard::FullLog("CHAT ANIM local start id=%u ped=%p state=%u active=%u group=%d anim=%u sync=%u",
+            (unsigned)playerId, startPed, start.state, start.active, (int)start.group,
+            (unsigned)start.animId, start.sync);
+    }
+
+    const uint64_t now = ChatNowMs();
+    void* ped = GetPlayerForChatAnim(playerId);
+    const PedAnimDiag cur = ReadPedAnimDiag(ped);
+    if (g_localChatAnimApplied.load(std::memory_order_relaxed)) {
+        if (cur.active != 0) {
+            return;
+        }
+        if (now - s_lastAttemptMs < 1000) {
+            return;
+        }
+        g_localChatAnimApplied.store(false, std::memory_order_relaxed);
+    }
+
+    const int attempts = g_chatAnimAttempts.load(std::memory_order_relaxed);
+    if (s_gaveUp || attempts >= 20) {
+        s_gaveUp = true;
+        return;
+    }
+    if (s_lastAttemptMs != 0 && now - s_lastAttemptMs < 200) {
+        return;
+    }
+    s_lastAttemptMs = now;
+    g_chatAnimAttempts.store(attempts + 1, std::memory_order_relaxed);
+
+    const PedAnimDiag before = ReadPedAnimDiag(ped);
+    ApplyPlayerChatAnimation(playerId, true);
+    const PedAnimDiag after = ReadPedAnimDiag(GetPlayerForChatAnim(playerId));
+    const bool ok = after.active != 0;
+    if (ok) {
+        g_localChatAnimApplied.store(true, std::memory_order_relaxed);
+    }
+    CrashGuard::FullLog("CHAT ANIM local apply id=%u try=%d ok=%d ped=%p state=%u->%u active=%u->%u group=%d->%d anim=%u->%u sync=%u->%u",
+        (unsigned)playerId, attempts + 1, ok ? 1 : 0, ped, before.state, after.state,
+        before.active, after.active, (int)before.group, (int)after.group,
+        (unsigned)before.animId, (unsigned)after.animId, before.sync, after.sync);
 }
 
 void (*orig_KeyboardVisibility)(JNIEnv* env, jclass clazz, jint visible) = nullptr;
@@ -101,7 +247,7 @@ void hook_CNetGame__ProcessNetwork()
         const uint32_t f = CrashGuard::TotalFaults();
         if (f != s_seenFaults) { s_seenFaults = f; CChat::AddDebugMessage("[GUARD] подавлено сбоев: %u", f); }
     }
-    struct L { static void Run(void*) { HideDebugCoords(); CNetGame::ProcessNetwork(); InteractionProbeTick(); } };
+    struct L { static void Run(void*) { HideDebugCoords(); CNetGame::ProcessNetwork(); InteractionProbeTick(); ChatAnimationTick(); } };
     // Приём пакетов НЕЛЬЗЯ отключать предохранителем: без ProcessNetwork клиент перестаёт читать пакеты сервера,
     // RakNet ловит таймаут (ID_CONNECTION_LOST) и клиент уходит в "Переподключение через 15 секунд...".
     CrashGuard::RunGuarded(&L::Run, nullptr);
@@ -449,6 +595,21 @@ static bool RakClientSendImpl( uintptr_t thiz, RakNet::BitStream* bitStream, Pac
 		bsCopy.ReadBits((unsigned char *)&data.vecSurfOffsets, 96);
 		bsCopy.ReadBits((unsigned char *)&data.wSurfInfo, 16);
 		bsCopy.ReadBits((unsigned char *)&data.dwAnimation, 32);
+		{
+			static bool s_chatSyncLogged = false;
+			const bool chatTyping = g_chatTyping.load(std::memory_order_relaxed) &&
+				CNetGame::GetGameState() == GAMESTATE_CONNECTED;
+			if (chatTyping) {
+				data.dwAnimation = kChatAnimMagic;
+				if (!s_chatSyncLogged) {
+					s_chatSyncLogged = true;
+					CrashGuard::FullLog("CHAT ANIM outgoing sync magic=%08x", kChatAnimMagic);
+				}
+			} else if (s_chatSyncLogged) {
+				s_chatSyncLogged = false;
+				CrashGuard::FullLog("CHAT ANIM outgoing sync restored");
+			}
+		}
 		// "Руки за спиной" (наручники, special action 24) и прочие одиночные скачки special action - фильтр из 16.65
 		data.byteSpecialAction = SanitizeSpecialAction(data.byteSpecialAction, true, 0);
 	    RakNet::BitStream bsSend;

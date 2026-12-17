@@ -52,3 +52,5 @@ void hook_CChat__AddDebugMessage(const char* format, ...);
 extern void (*orig_KeyboardVisibility)(JNIEnv* env, jclass clazz, jint visible);
 void hook_KeyboardVisibility(JNIEnv* env, jclass clazz, jint visible);
 void PlayLocalChatAnimation(bool show);
+void ApplyPlayerChatAnimation(uint16_t playerId, bool show);
+void ChatAnimationTick();
