@@ -38,7 +38,7 @@ volatile sig_atomic_t g_tickCounter = 0;
 pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 
 void Handler(int sig, siginfo_t* si, void* ctx);
-static void AppendFullLog(const char* text, size_t len);
+static void WriteFullLogFile(const char* text, size_t len);
 
 void EnsureAltStack()
 {
@@ -265,7 +265,7 @@ void LogCrash(int sig, siginfo_t* si, void* ctx, const char* what)
              (unsigned long)(si ? reinterpret_cast<uintptr_t>(si->si_addr) : 0), pcs, lrs, what);
     __android_log_print(ANDROID_LOG_ERROR, "BRPlugin", "CRASH: %s", line);
     AppendToCache("crashlog.txt", line, strlen(line), 0);
-    AppendFullLog(line, strlen(line));
+    WriteFullLogFile(line, strlen(line));
     {
         const char* cp = "/storage/emulated/0/Android/media/com.br.top/br_jni_crash.log";
         int fd2 = open(cp, O_WRONLY | O_CREAT | O_APPEND, 0666);
@@ -302,7 +302,7 @@ void Handler(int sig, siginfo_t* si, void* ctx)
 }
 
 
-static void AppendFullLog(const char* text, size_t len)
+static void WriteFullLogFile(const char* text, size_t len)
 {
     const char* paths[] = {
         "/storage/emulated/0/Android/media/com.br.top/br_jni_full.log",
@@ -335,7 +335,7 @@ void BRLog(int prio, const char* tag, const char* fmt, ...)
     if (n > 0) {
         size_t len = (size_t)(n < (int)sizeof(out) ? n : sizeof(out) - 1);
         ::AppendToCache("br_plugin.log", out, len, 1024 * 1024);
-        AppendFullLog(out, len);
+        WriteFullLogFile(out, len);
     }
 }
 
@@ -349,7 +349,7 @@ void FullLog(const char* fmt, ...)
     struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
     char out[1100];
     int n = snprintf(out, sizeof(out), "[%ld.%03ld] [%d] %s\n", (long)ts.tv_sec, (long)(ts.tv_nsec / 1000000), (int)gettid(), buf);
-    if (n > 0) AppendFullLog(out, (size_t)(n < (int)sizeof(out) ? n : sizeof(out) - 1));
+    if (n > 0) WriteFullLogFile(out, (size_t)(n < (int)sizeof(out) ? n : sizeof(out) - 1));
 }
 
 void Install()
