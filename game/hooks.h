@@ -26,6 +26,8 @@ void hook_CNetTextDrawPool__SetServerLogo(uintptr_t thiz, std::string url);
 
 extern void (*orig_CNetGame__ProcessNetwork)();
 void hook_CNetGame__ProcessNetwork();
+extern void (*orig_CGame__Process)();
+void hook_CGame_Process();
 
 extern bool (*orig_RakClient__Connect)(uintptr_t thiz, const char* host, uint16_t serverPort, uint16_t clientPort, int depreciated, const char* password);
 bool hook_RakClient__Connect(uintptr_t thiz, const char* host, uint16_t serverPort, uint16_t clientPort, int depreciated, const char* password);

@@ -27,6 +27,13 @@ extern bool g_bInitGameProcess;
 RakClientInterface* pRakClient = RakNetworkFactory::GetRakClientInterface();
 
 
+void (*orig_CGame__Process)();
+void hook_CGame_Process()
+{
+    if (orig_CGame__Process) orig_CGame__Process();
+    hook_CNetGame__ProcessNetwork();
+}
+
 void (*orig_CNetGame__ProcessNetwork)();
 void hook_CNetGame__ProcessNetwork()
 {
