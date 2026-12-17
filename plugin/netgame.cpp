@@ -24,6 +24,8 @@ extern RakClientInterface* pRakClient;
 
 std::atomic<uint16_t> CNetGame::m_nLastSAMPDialogID {0};
 
+static void CallDeliverNativeJson(int guiId, const char* jsonData);
+
 namespace
 {
 constexpr uint16_t kPlayerPoolSize = 1504;
@@ -303,51 +305,6 @@ uint64_t NowMs()
     return static_cast<uint64_t>(ts.tv_sec) * 1000u + static_cast<uint64_t>(ts.tv_nsec) / 1000000u;
 }
 
-
-extern JavaVM* g_jvm;
-extern jclass g_jsonTransportClass;
-extern jmethodID g_onJsonDataMethod;
-extern jclass g_jniLibClass;
-extern jmethodID g_deliverJsonMethod;
-extern jclass g_jsonObjectClass;
-extern jmethodID g_jsonObjectCtor;
-static void CallDeliverNativeJson(int guiId, const char* jsonData)
-{
-    if (!g_jvm || !jsonData || !g_jniLibClass || !g_deliverJsonMethod || !g_jsonObjectClass || !g_jsonObjectCtor) {
-        CrashGuard::FullLog("GUI deliver skip id=%d jvm=%p lib=%p method=%p json=%p ctor=%p",
-            guiId, (void*)g_jvm, (void*)g_jniLibClass, (void*)g_deliverJsonMethod,
-            (void*)g_jsonObjectClass, (void*)g_jsonObjectCtor);
-        return;
-    }
-    JNIEnv* env = nullptr;
-    int status = g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
-    if (status == JNI_EDETACHED) {
-        if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) {
-            return;
-        }
-    } else if (status != JNI_OK) {
-        return;
-    }
-    jstring jstr = env->NewStringUTF(jsonData);
-    if (jstr) {
-        jobject jObj = env->NewObject(g_jsonObjectClass, g_jsonObjectCtor, jstr);
-        if (jObj) {
-            env->CallStaticVoidMethod(g_jniLibClass, g_deliverJsonMethod, guiId, jObj);
-            env->DeleteLocalRef(jObj);
-        }
-        env->DeleteLocalRef(jstr);
-    }
-    if (env->ExceptionCheck()) {
-        env->ExceptionDescribe();
-        env->ExceptionClear();
-        CrashGuard::FullLog("GUI deliver JNI exception id=%d", guiId);
-    } else {
-        CrashGuard::FullLog("GUI deliver ok id=%d len=%u", guiId, (unsigned)std::strlen(jsonData));
-    }
-    if (status == JNI_EDETACHED) {
-        g_jvm->DetachCurrentThread();
-    }
-}
 
 void InjectGuiPacket(uint16_t guiId, const char* json)
 {
@@ -1157,6 +1114,52 @@ extern "C" JNIEXPORT void JNICALL Java_com_blackhub_bronline_game_core_JNIJSONTr
     env->ReleaseByteArrayElements(data, byteArray, JNI_ABORT);
 }
 
+
+
+extern JavaVM* g_jvm;
+extern jclass g_jsonTransportClass;
+extern jmethodID g_onJsonDataMethod;
+extern jclass g_jniLibClass;
+extern jmethodID g_deliverJsonMethod;
+extern jclass g_jsonObjectClass;
+extern jmethodID g_jsonObjectCtor;
+static void CallDeliverNativeJson(int guiId, const char* jsonData)
+{
+    if (!g_jvm || !jsonData || !g_jniLibClass || !g_deliverJsonMethod || !g_jsonObjectClass || !g_jsonObjectCtor) {
+        CrashGuard::FullLog("GUI deliver skip id=%d jvm=%p lib=%p method=%p json=%p ctor=%p",
+            guiId, (void*)g_jvm, (void*)g_jniLibClass, (void*)g_deliverJsonMethod,
+            (void*)g_jsonObjectClass, (void*)g_jsonObjectCtor);
+        return;
+    }
+    JNIEnv* env = nullptr;
+    int status = g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+    if (status == JNI_EDETACHED) {
+        if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) {
+            return;
+        }
+    } else if (status != JNI_OK) {
+        return;
+    }
+    jstring jstr = env->NewStringUTF(jsonData);
+    if (jstr) {
+        jobject jObj = env->NewObject(g_jsonObjectClass, g_jsonObjectCtor, jstr);
+        if (jObj) {
+            env->CallStaticVoidMethod(g_jniLibClass, g_deliverJsonMethod, guiId, jObj);
+            env->DeleteLocalRef(jObj);
+        }
+        env->DeleteLocalRef(jstr);
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        CrashGuard::FullLog("GUI deliver JNI exception id=%d", guiId);
+    } else {
+        CrashGuard::FullLog("GUI deliver ok id=%d len=%u", guiId, (unsigned)std::strlen(jsonData));
+    }
+    if (status == JNI_EDETACHED) {
+        g_jvm->DetachCurrentThread();
+    }
+}
 
 
 // ---- GUI-номера мода -> экраны Java-лаунчера ----
