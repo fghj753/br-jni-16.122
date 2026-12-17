@@ -26,6 +26,64 @@ extern bool g_bInitGameProcess;
 
 RakClientInterface* pRakClient = RakNetworkFactory::GetRakClientInterface();
 
+static void WriteBit(RakNet::BitStream& bs, bool value)
+{
+    unsigned char bit = value ? 1u : 0u;
+    bs.WriteBits(&bit, 1);
+}
+
+void PlayLocalChatAnimation(bool show)
+{
+    uint16_t playerId = CNetGame::m_nMyPlayerID.load();
+    if (CNetGame::GetGameState() != GAMESTATE_CONNECTED || playerId >= 1504u) {
+        return;
+    }
+    if (show) {
+        static const char kLib[] = "PED";
+        static const char kName[] = "idle_chat";
+        RakNet::BitStream bs;
+        bs.Write(playerId);
+        bs.Write(static_cast<uint8_t>(3));
+        bs.Write(kLib, 3);
+        bs.Write(static_cast<uint8_t>(9));
+        bs.Write(kName, 9);
+        bs.Write(4.0f);
+        WriteBit(bs, true);
+        WriteBit(bs, false);
+        WriteBit(bs, false);
+        WriteBit(bs, false);
+        bs.Write(static_cast<uint32_t>(0));
+        WriteBit(bs, false);
+        RPCParameters params {};
+        params.input = bs.GetData();
+        params.numberOfBitsOfData = bs.GetNumberOfBitsUsed();
+        uintptr_t handler = CGameAPI::GetBase(xorstr("Native::ApplyPlayerAnimation"));
+        if (handler) {
+            reinterpret_cast<void(*)(RPCParameters*)>(handler)(&params);
+        }
+    } else {
+        RakNet::BitStream bs;
+        bs.Write(playerId);
+        RPCParameters params {};
+        params.input = bs.GetData();
+        params.numberOfBitsOfData = bs.GetNumberOfBitsUsed();
+        uintptr_t handler = CGameAPI::GetBase(xorstr("Native::ClearPlayerAnimations"));
+        if (handler) {
+            reinterpret_cast<void(*)(RPCParameters*)>(handler)(&params);
+        }
+    }
+}
+
+void (*orig_KeyboardVisibility)(JNIEnv* env, jclass clazz, jint visible) = nullptr;
+void hook_KeyboardVisibility(JNIEnv* env, jclass clazz, jint visible)
+{
+    if (orig_KeyboardVisibility) {
+        orig_KeyboardVisibility(env, clazz, visible);
+    }
+    CrashGuard::FullLog("KEYBOARD visible=%d", visible ? 1 : 0);
+    PlayLocalChatAnimation(visible != 0);
+}
+
 
 void (*orig_CGame__Process)();
 void hook_CGame_Process()

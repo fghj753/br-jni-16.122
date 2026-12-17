@@ -181,6 +181,17 @@ void* hack_thread(void* args)
                 orig_CChat__AddDebugMessage = nullptr;
         }
     }
+    {
+        const uintptr_t kbFn = CGameAPI::GetBase(xorstr("Java_com_blackhub_bronline_game_core_keyboardHelper_SoftwareKeyboardBridge_nativeOnSetVisible"));
+        if (kbFn && CGameAPI::IsEngineRange(kbFn, 4, true)) {
+            const int kbStatus = DobbyHook(reinterpret_cast<void*>(kbFn),
+                reinterpret_cast<void*>(&hook_KeyboardVisibility),
+                reinterpret_cast<void**>(&orig_KeyboardVisibility));
+            CrashGuard::FullLog("KEYBOARD hook=%p status=%d", (void*)kbFn, kbStatus);
+        } else {
+            CrashGuard::FullLog("KEYBOARD hook target invalid=%p", (void*)kbFn);
+        }
+    }
     CrashGuard::FullLog("Skip optional HudButtons/GuiEventLogger hooks until offset verification");
 
 	pthread_exit(nullptr);

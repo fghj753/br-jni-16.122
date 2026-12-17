@@ -27,6 +27,7 @@ class CNetGame
 {
 public:
 	static std::atomic<uint16_t> m_nLastSAMPDialogID;
+	static std::atomic<uint16_t> m_nMyPlayerID;
 public:
 	static CPlayerPool* GetPlayerPool();
 

@@ -23,6 +23,7 @@
 extern RakClientInterface* pRakClient;
 
 std::atomic<uint16_t> CNetGame::m_nLastSAMPDialogID {0};
+std::atomic<uint16_t> CNetGame::m_nMyPlayerID {0};
 
 static void CallDeliverNativeJson(int guiId, const char* jsonData);
 
@@ -1002,6 +1003,7 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* pkt)
 		MyPlayerID >= kPlayerPoolSize) {
 		return;
 	}
+    CNetGame::m_nMyPlayerID.store(MyPlayerID);
 
     CrashGuard::FullLog("NET ConnectionSucceeded parse ok id=%u challenge=%u", (unsigned)MyPlayerID, uiChallenge);
     CPlayerPool* pool = GetPlayerPool();

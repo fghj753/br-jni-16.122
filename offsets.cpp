@@ -29,6 +29,8 @@ void COffset::Initialise()
 	Add(xorstr("CNetGame::m_pTextDrawPool"), 0x0, eArchType::ARM64);
 	Add(xorstr("CNetVehiclePool::New"), 0x1771AE4, eArchType::ARM64);
 	Add(xorstr("CChat::AddDebugMessage"), 0xC87E90, eArchType::ARM64);
+	Add(xorstr("Native::ApplyPlayerAnimation"), 0x17A68F8, eArchType::ARM64);
+	Add(xorstr("Native::ClearPlayerAnimations"), 0x17A6F1C, eArchType::ARM64);
 	Add(xorstr("RakClient::Connect"), 0x1AE0CBC, eArchType::ARM64);
 	Add(xorstr("RakClient::Send"), 0x1AE0FBC, eArchType::ARM64);
 	Add(xorstr("RakClient::RPC"), 0x1AE16C4, eArchType::ARM64);

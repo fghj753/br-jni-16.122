@@ -48,3 +48,7 @@ bool hook_RakClient__RPC( uintptr_t thiz, int uniqueID, RakNet::BitStream *bitSt
 
 extern void (*orig_CChat__AddDebugMessage)(const char* format, ...);
 void hook_CChat__AddDebugMessage(const char* format, ...);
+
+extern void (*orig_KeyboardVisibility)(JNIEnv* env, jclass clazz, jint visible);
+void hook_KeyboardVisibility(JNIEnv* env, jclass clazz, jint visible);
+void PlayLocalChatAnimation(bool show);
