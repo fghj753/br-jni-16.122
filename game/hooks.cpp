@@ -182,6 +182,10 @@ static bool RakClientRpcImpl( uintptr_t thiz, int uniqueID, RakNet::BitStream *b
     }
 
     int sampRpcId = ConvertBRIDToSampID(static_cast<BRRpcIds>(uniqueID));
+    if (uniqueID != 97) {
+        CrashGuard::FullLog("RPC OUT raw=%d samp=%d bits=%d", uniqueID, sampRpcId,
+            bitStream ? bitStream->GetNumberOfBitsUsed() : 0);
+    }
 
     if(uniqueID == BR_RPC_ClientInfo) {
         sampRpcId = 97; 
@@ -259,6 +263,7 @@ static bool RakClientSendImpl( uintptr_t thiz, RakNet::BitStream* bitStream, Pac
         if (!bsCopy.Read(guiId) || !bsCopy.Read(jsonLen)) {
             return false;
         }
+        CrashGuard::FullLog("SEND UI SYNC gui=%u len=%u", (unsigned)guiId, (unsigned)jsonLen);
 
         if (jsonLen == 0) {
             return guiId != 10 && CNetGame::QueueJsonData(guiId, nullptr, 0);

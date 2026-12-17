@@ -1081,6 +1081,7 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* pkt)
 
 bool CNetGame::SendJsonData(int guiId, const char* data, uint32_t length)
 {
+    CrashGuard::FullLog("SendJsonData gui=%d len=%u", guiId, (unsigned)length);
 	if (!pRakClient || guiId < 0 || guiId > 0xFFFF ||
 		length > kMaxGuiPayloadSize || (!data && length != 0)) {
 		return false;
@@ -1101,6 +1102,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_blackhub_bronline_game_core_JNIJSONTr
     JNIEnv* env, jclass clazz, jint guiId, jbyteArray data)
 {
     (void)clazz;
+    CrashGuard::FullLog("JNI sendJsonData gui=%d", (int)guiId);
 
     if (!env || !data || guiId == 10 || guiId < 0 || guiId > 0xFFFF)
         return;
