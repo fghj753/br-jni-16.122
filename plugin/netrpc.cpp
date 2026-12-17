@@ -211,7 +211,24 @@ namespace
                 return;
             }
         }
-        if (!RecodeCompressedText(in, out, 8192)) {
+        bool textOk = false;
+        if (in.GetNumberOfUnreadBits() >= 32) {
+            const int savedOffset = in.GetReadOffset();
+            uint32_t rawLength = 0;
+            if (in.Read(rawLength) && rawLength <= 8192u && rawLength * 8u <= static_cast<uint32_t>(in.GetNumberOfUnreadBits())) {
+                char rawText[8193] = {};
+                if (in.Read(rawText, static_cast<int>(rawLength))) {
+                    const std::string utf = TextEncoding::ToUtf8(rawText, rawLength);
+                    out.Write(static_cast<uint32_t>(utf.size()));
+                    out.Write(utf.data(), static_cast<int>(utf.size()));
+                    textOk = true;
+                }
+            }
+            if (!textOk) {
+                in.SetReadOffset(savedOffset);
+            }
+        }
+        if (!textOk && !RecodeCompressedText(in, out, 8192)) {
             return;
         }
         CallWithPayload(p, out, offset);
